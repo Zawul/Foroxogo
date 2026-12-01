@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perfil - ForoXogo</title>
+    <link rel="stylesheet" href="css/index.css">
+    <link rel="stylesheet" href="css/perfil.css">
+</head>
+<body>
+
+    <div id="site-header"></div>
+
+    <main class="container">
+        <section class="profile" style="margin-top: 30px; margin-bottom: 30px;">
+            <div class="profile-header">
+                <div class="avatar" id="profile-avatar" style="display: flex; align-items: center; justify-content: center; font-size: 2rem; color: white;">👤</div>
+                <div>
+                    <h1 id="profile-username">Cargando...</h1>
+                    <p id="profile-email">Cargando datos...</p>
+                </div>
+            </div>
+            <div class="profile-stats">
+                <div>
+                    <h3 id="user-posts-count">0</h3>
+                    <span>Publicaciones</span>
+                </div>
+                <div>
+                    <h3 id="user-comments-count">0</h3>
+                    <span>Comentarios</span>
+                </div>
+                <div>
+                    <h3 id="user-likes-count">0</h3>
+                    <span>Likes</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="posts-section">
+            <div class="section-header">
+                <h2>Mis publicaciones</h2>
+                <a href="crear-publicacion.html" class="btn-create">+ Crear publicación</a>
+            </div>
+
+            <div class="posts" id="user-posts-container">
+                <p style="color: #94A3B8;">Cargando tus publicaciones...</p>
+            </div>
+        </section>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script src="js/cargarComponentes.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

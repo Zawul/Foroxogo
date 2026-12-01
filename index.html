@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ForoXogo - Inicio</title>
+    <link rel="stylesheet" href="css/index.css">
+</head>
+<body>
+
+    <div id="site-header"></div>
+
+    <main class="container">
+        <section class="hero" style="text-align: center; padding: 40px 20px; margin-bottom: 20px;">
+            <h1 style="color: #E2E8F0; font-size: 2.2rem; margin-bottom: 10px;">Bienvenido a ForoXogo</h1>
+            <p style="color: #94A3B8; font-size: 1.1rem;">La comunidad definitiva para debatir, opinar y compartir sobre tus videojuegos favoritos.</p>
+        </section>
+
+        <section class="popular-games" style="margin-bottom: 40px;">
+            <div class="section-header" style="margin-bottom: 20px;">
+                <h2 style="color: #E2E8F0; font-size: 1.5rem;">Juegos Populares</h2>
+            </div>
+            <div class="games-grid" id="popular-games-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px;">
+            </div>
+        </section>
+
+        <section class="posts-section">
+            <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="color: #E2E8F0; font-size: 1.5rem;">Últimas Publicaciones</h2>
+                <a href="publicaciones.html" style="color: #8B5CF6; text-decoration: none; font-weight: 600;">Ver todas →</a>
+            </div>
+
+            <div class="posts" id="publicaciones-container">
+            </div>
+        </section>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script src="js/cargarComponentes.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

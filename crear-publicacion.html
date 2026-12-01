@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crear Publicación - ForoXogo</title>
+    <link rel="stylesheet" href="css/index.css">
+</head>
+<body>
+
+    <div id="site-header"></div>
+
+    <main class="container main-content" style="margin-top: 40px; max-width: 700px;">
+        <section style="background-color: #1A1D2B; border: 1px solid #2D3348; border-radius: 12px; padding: 30px;">
+            <h2 style="color: #E2E8F0; margin-bottom: 20px; font-size: 1.5rem;">Crear una nueva publicación</h2>
+
+            <form class="create-post" id="create-post-form" style="display: flex; flex-direction: column; gap: 20px;">
+                
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <label for="post-game" style="color: #94A3B8; font-size: 0.9rem; font-weight: 600;">Selecciona un juego</label>
+                    <select id="post-game" required style="background-color: #0F111A; border: 1px solid #2D3348; border-radius: 8px; padding: 12px; color: #E2E8F0; font-family: inherit; font-size: 0.95rem;">
+                        <option value="" disabled selected>Cargando juegos...</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <label for="post-title" style="color: #94A3B8; font-size: 0.9rem; font-weight: 600;">Título</label>
+                    <input type="text" id="post-title" placeholder="¿De qué quieres hablar?" required style="background-color: #0F111A; border: 1px solid #2D3348; border-radius: 8px; padding: 12px; color: #E2E8F0; font-family: inherit; font-size: 0.95rem;">
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <label for="post-content" style="color: #94A3B8; font-size: 0.9rem; font-weight: 600;">Contenido</label>
+                    <textarea id="post-content" rows="6" placeholder="Escribe los detalles de tu publicación..." required style="background-color: #0F111A; border: 1px solid #2D3348; border-radius: 8px; padding: 12px; color: #E2E8F0; resize: vertical; font-family: inherit; font-size: 0.95rem;"></textarea>
+                </div>
+
+                <button type="submit" class="btn-create" style="border: none; cursor: pointer; padding: 12px; font-size: 1rem; text-align: center;">Publicar</button>
+            </form>
+        </section>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script src="js/cargarComponentes.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+[
+    {
+        "id": 1,
+        "usuario": "Player01",
+        "correo": "player01@foroxogo.com",
+        "password": "password123"
+    },
+    {
+        "id": 2,
+        "usuario": "Gamer123",
+        "correo": "gamer123@foroxogo.com",
+        "password": "abc12345"
+    },
+    {
+        "id": 3,
+        "usuario": "BuilderPro",
+        "correo": "builder@foroxogo.com",
+        "password": "adminpassword"
+    }
+]

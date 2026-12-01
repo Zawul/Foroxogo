@@ -1,0 +1,34 @@
+[
+    {
+        "id": 1,
+        "publicacionId": 1,
+        "parentCommentId": null,
+        "autor": "Player01",
+        "tiempo": "hace 10 min",
+        "contenido": "Gracias a todos por entrar a mi hilo, ¡iré respondiendo vuestros consejos!"
+    },
+    {
+        "id": 2,
+        "publicacionId": 1,
+        "parentCommentId": null,
+        "autor": "GamerPro",
+        "tiempo": "hace 5 min",
+        "contenido": "Te recomiendo empezar construyendo una pequeña casa refugio y una cama antes de que baje la noche."
+    },
+    {
+        "id": 3,
+        "publicacionId": 1,
+        "parentCommentId": 2,
+        "autor": "BuilderKing",
+        "tiempo": "hace 2 min",
+        "contenido": "Totalmente de acuerdo, y pica piedra rápido para hacerte herramientas de piedra."
+    },
+    {
+        "id": 4,
+        "publicacionId": 2,
+        "parentCommentId": null,
+        "autor": "AimBot99",
+        "tiempo": "hace 10 min",
+        "contenido": "Prueba con Sage o Brimstone, son muy sencillos de entender para empezar a disparar sin estresarte."
+    }
+]
