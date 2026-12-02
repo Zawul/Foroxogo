@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     usuario VARCHAR(50) NOT NULL UNIQUE,
     correo VARCHAR(120) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
+    avatar VARCHAR(255) NULL,
     fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
