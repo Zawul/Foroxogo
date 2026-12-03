@@ -1,0 +1,327 @@
+<?php
+session_start();
+require_once 'api/config/db.php';
+
+if (!isset($_SESSION['usuario_activo'])) {
+    header('Location: login.php');
+    exit;
+}
+
+$uid = (int)$_SESSION['usuario_activo']['id'];
+
+$stmt = $pdo->prepare("SELECT id, usuario, correo, avatar, bio, fecha_registro FROM usuarios WHERE id = :uid LIMIT 1");
+$stmt->execute(['uid' => $uid]);
+$usuario = $stmt->fetch();
+
+if (!$usuario) {
+    session_destroy();
+    header('Location: login.php');
+    exit;
+}
+
+$stmtPubs = $pdo->prepare("SELECT COUNT(*) FROM publicaciones WHERE usuario_id = :uid");
+$stmtPubs->execute(['uid' => $uid]);
+$totalPubs = (int)$stmtPubs->fetchColumn();
+
+$stmtComms = $pdo->prepare("SELECT COUNT(*) FROM comentarios WHERE usuario_id = :uid");
+$stmtComms->execute(['uid' => $uid]);
+$totalComms = (int)$stmtComms->fetchColumn();
+
+$stmtVotos = $pdo->prepare("
+    SELECT COALESCE(SUM(v.tipo), 0)
+    FROM votos v
+    INNER JOIN publicaciones p ON p.id = v.publicacion_id
+    WHERE p.usuario_id = :uid
+");
+$stmtVotos->execute(['uid' => $uid]);
+$votosRecibidos = (int)$stmtVotos->fetchColumn();
+
+$xpTotal = ($totalPubs * 20) + ($totalComms * 5) + max(0, $votosRecibidos * 2);
+$nivel = (int)floor($xpTotal / 100) + 1;
+
+$rangos = [
+    1 => 'Novato',
+    2 => 'Explorador',
+    3 => 'Aventurero',
+    4 => 'Estratega',
+    5 => 'Veterano',
+    7 => 'Leyenda',
+];
+$rangoNombre = 'Novato';
+foreach ($rangos as $lvl => $nombreRango) {
+    if ($nivel >= $lvl) {
+        $rangoNombre = $nombreRango;
+    }
+}
+
+$nombreActual = $usuario['usuario'];
+$bioActual = $usuario['bio'] ?? '';
+$avatarActual = $usuario['avatar'] ?? '';
+$inicialAvatar = mb_strtoupper(mb_substr($nombreActual, 0, 2, 'UTF-8'), 'UTF-8');
+
+$mesesEs = [
+    1 => 'enero', 2 => 'febrero', 3 => 'marzo', 4 => 'abril',
+    5 => 'mayo', 6 => 'junio', 7 => 'julio', 8 => 'agosto',
+    9 => 'septiembre', 10 => 'octubre', 11 => 'noviembre', 12 => 'diciembre'
+];
+$tsRegistro = !empty($usuario['fecha_registro']) ? strtotime($usuario['fecha_registro']) : time();
+$miembroDesde = 'Miembro desde ' . $mesesEs[(int)date('n', $tsRegistro)] . ' de ' . date('Y', $tsRegistro);
+
+$errorMsg = '';
+if (isset($_GET['error'])) {
+    $errores = [
+        'usuario_invalido' => 'El nombre de usuario debe tener al menos 3 caracteres.',
+        'usuario_ocupado'  => 'Ese nombre de usuario ya está en uso.',
+        'formato_imagen'   => 'Formato de imagen no válido. Usa JPG, PNG, WEBP o GIF.',
+    ];
+    $errorMsg = $errores[$_GET['error']] ?? 'No se pudieron guardar los cambios.';
+}
+?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editar perfil - ForoXogo</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/editar-perfil.css">
+</head>
+<body>
+    <?php include 'includes/header.php'; ?>
+
+    <main class="ep-main">
+        <a href="perfil.php" class="ep-volver">&larr; Volver al perfil</a>
+
+        <div class="ep-encabezado">
+            <h1 class="ep-titulo">Editar perfil</h1>
+            <p class="ep-subtitulo">Cambia cómo te ve la comunidad de ForoXogo.</p>
+        </div>
+
+        <?php if ($errorMsg !== ''): ?>
+            <div class="ep-alerta ep-alerta-error"><?= htmlspecialchars($errorMsg) ?></div>
+        <?php endif; ?>
+
+        <div class="ep-grid">
+            <!-- Columna izquierda: vista previa fija -->
+            <aside class="ep-preview-col">
+                <div class="ep-preview-card">
+                    <span class="ep-preview-etiqueta">VISTA PREVIA</span>
+
+                    <div id="previewAvatarWrap" class="ep-preview-avatar-wrap">
+                        <?php if ($avatarActual !== ''): ?>
+                            <img id="previewAvatarImg" src="<?= htmlspecialchars($avatarActual) ?>" alt="Avatar de <?= htmlspecialchars($nombreActual) ?>" class="ep-preview-img">
+                            <div id="previewAvatarInicial" class="ep-preview-inicial" style="display:none;"><?= htmlspecialchars($inicialAvatar) ?></div>
+                        <?php else: ?>
+                            <img id="previewAvatarImg" src="" alt="Avatar de <?= htmlspecialchars($nombreActual) ?>" class="ep-preview-img" style="display:none;">
+                            <div id="previewAvatarInicial" class="ep-preview-inicial"><?= htmlspecialchars($inicialAvatar) ?></div>
+                        <?php endif; ?>
+                    </div>
+
+                    <h2 id="previewNombre" class="ep-preview-nombre"><?= htmlspecialchars($nombreActual) ?></h2>
+                    <span class="ep-preview-nivel">Nivel <?= $nivel ?> &middot; <?= htmlspecialchars($rangoNombre) ?></span>
+
+                    <p id="previewBio" class="ep-preview-bio <?= $bioActual === '' ? 'ep-bio-vacia' : '' ?>">
+                        <?= htmlspecialchars($bioActual !== '' ? $bioActual : 'Aún no has escrito una biografía.') ?>
+                    </p>
+
+                    <div class="ep-preview-pie"><?= htmlspecialchars($miembroDesde) ?></div>
+                </div>
+            </aside>
+
+            <!-- Columna derecha: formulario -->
+            <form action="api/usuarios/editar-perfil.php" method="POST" enctype="multipart/form-data" class="ep-form-card">
+                <input type="hidden" name="origen" value="pagina">
+
+                <!-- Información básica -->
+                <section class="ep-seccion">
+                    <h2 class="ep-seccion-titulo">Información básica</h2>
+                    <p class="ep-seccion-desc">Tu nombre es público y aparece en todas tus publicaciones.</p>
+
+                    <div class="ep-campo">
+                        <label for="usuario">Nombre de usuario</label>
+                        <input
+                            type="text"
+                            id="usuario"
+                            name="usuario"
+                            value="<?= htmlspecialchars($nombreActual) ?>"
+                            minlength="3"
+                            maxlength="50"
+                            required
+                            autofocus
+                        >
+                        <small class="ep-ayuda">Mínimo 3 caracteres. Debe ser único.</small>
+                    </div>
+
+                    <div class="ep-campo">
+                        <label for="bio">Biografía</label>
+                        <textarea
+                            id="bio"
+                            name="bio"
+                            rows="4"
+                            maxlength="280"
+                            placeholder="Cuéntale a la comunidad a qué juegas, qué géneros te gustan o qué buscas..."
+                        ><?= htmlspecialchars($bioActual) ?></textarea>
+                        <div class="ep-contador-fila">
+                            <span id="bioContador" class="ep-contador"><?= mb_strlen($bioActual, 'UTF-8') ?> / 280</span>
+                        </div>
+                    </div>
+                </section>
+
+                <hr class="ep-separador">
+
+                <!-- Foto de perfil -->
+                <section class="ep-seccion">
+                    <h2 class="ep-seccion-titulo">Foto de perfil</h2>
+                    <p class="ep-seccion-desc">Sube una imagen o pega un enlace. Si no pones ninguna, se usa tu inicial.</p>
+
+                    <label for="avatar_file" class="ep-dropzone">
+                        <span class="ep-dropzone-icono">&#8679;</span>
+                        <span class="ep-dropzone-textos">
+                            <strong>Subir foto desde tu equipo</strong>
+                            <small>JPG, PNG, WEBP o GIF</small>
+                        </span>
+                        <span class="ep-dropzone-btn">Browse...</span>
+                        <span id="archivoNombre" class="ep-archivo-nombre">No file selected.</span>
+                        <input type="file" id="avatar_file" name="avatar_file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+                    </label>
+
+                    <div class="ep-campo">
+                        <label for="avatar_url">O enlace (URL) de imagen</label>
+                        <input
+                            type="url"
+                            id="avatar_url"
+                            name="avatar_url"
+                            value="<?= htmlspecialchars(str_starts_with($avatarActual, 'http') ? $avatarActual : '') ?>"
+                            placeholder="https://..."
+                        >
+                    </div>
+
+                    <label class="ep-checkbox">
+                        <input type="checkbox" id="eliminar_avatar" name="eliminar_avatar" value="1">
+                        <span>Restaurar avatar inicial (quitar foto actual)</span>
+                    </label>
+                </section>
+
+                <hr class="ep-separador">
+
+                <!-- Seguridad -->
+                <section class="ep-seccion">
+                    <h2 class="ep-seccion-titulo">Seguridad</h2>
+                    <p class="ep-seccion-desc">Deja la contraseña vacía si no quieres cambiarla.</p>
+
+                    <div class="ep-campo">
+                        <label for="nueva_password">Nueva contraseña</label>
+                        <input
+                            type="password"
+                            id="nueva_password"
+                            name="nueva_password"
+                            autocomplete="new-password"
+                            placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"
+                        >
+                    </div>
+                </section>
+
+                <div class="ep-acciones">
+                    <a href="perfil.php" class="ep-btn-cancelar">Cancelar</a>
+                    <button type="submit" class="ep-btn-guardar">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <?php include 'includes/footer.php'; ?>
+
+    <script>
+    (function () {
+        const inputUsuario = document.getElementById('usuario');
+        const inputBio = document.getElementById('bio');
+        const bioContador = document.getElementById('bioContador');
+        const inputFile = document.getElementById('avatar_file');
+        const archivoNombre = document.getElementById('archivoNombre');
+        const inputUrl = document.getElementById('avatar_url');
+        const checkEliminar = document.getElementById('eliminar_avatar');
+
+        const previewNombre = document.getElementById('previewNombre');
+        const previewBio = document.getElementById('previewBio');
+        const previewImg = document.getElementById('previewAvatarImg');
+        const previewInicial = document.getElementById('previewAvatarInicial');
+
+        const inicialBase = <?= json_encode($inicialAvatar) ?>;
+        const avatarActual = <?= json_encode($avatarActual) ?>;
+
+        function actualizarInicial() {
+            const texto = (inputUsuario.value || '').trim();
+            previewInicial.textContent = texto.length >= 2
+                ? texto.slice(0, 2).toUpperCase()
+                : (texto.length === 1 ? texto.toUpperCase() : inicialBase);
+        }
+
+        function mostrarImagen(src) {
+            if (src) {
+                previewImg.src = src;
+                previewImg.style.display = 'block';
+                previewInicial.style.display = 'none';
+            } else {
+                previewImg.removeAttribute('src');
+                previewImg.style.display = 'none';
+                previewInicial.style.display = 'flex';
+            }
+        }
+
+        inputUsuario.addEventListener('input', () => {
+            const val = inputUsuario.value.trim();
+            previewNombre.textContent = val !== '' ? val : 'Usuario';
+            actualizarInicial();
+        });
+
+        inputBio.addEventListener('input', () => {
+            const len = inputBio.value.length;
+            bioContador.textContent = `${len} / 280`;
+
+            if (inputBio.value.trim() !== '') {
+                previewBio.textContent = inputBio.value;
+                previewBio.classList.remove('ep-bio-vacia');
+            } else {
+                previewBio.textContent = 'Aún no has escrito una biografía.';
+                previewBio.classList.add('ep-bio-vacia');
+            }
+        });
+
+        inputFile.addEventListener('change', () => {
+            const file = inputFile.files && inputFile.files[0];
+            if (!file) {
+                archivoNombre.textContent = 'No file selected.';
+                return;
+            }
+            checkEliminar.checked = false;
+            archivoNombre.textContent = file.name;
+            const reader = new FileReader();
+            reader.onload = (e) => mostrarImagen(e.target.result);
+            reader.readAsDataURL(file);
+        });
+
+        inputUrl.addEventListener('input', () => {
+            const url = inputUrl.value.trim();
+            if (url !== '') {
+                checkEliminar.checked = false;
+                mostrarImagen(url);
+            } else if (!inputFile.files || !inputFile.files[0]) {
+                mostrarImagen(avatarActual || '');
+            }
+        });
+
+        checkEliminar.addEventListener('change', () => {
+            if (checkEliminar.checked) {
+                inputFile.value = '';
+                archivoNombre.textContent = 'No file selected.';
+                inputUrl.value = '';
+                mostrarImagen('');
+            } else {
+                const url = inputUrl.value.trim();
+                mostrarImagen(url !== '' ? url : (avatarActual || ''));
+            }
+        });
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,360 @@
+.ep-main {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 28px 20px 44px;
+}
+
+.ep-volver {
+    display: inline-block;
+    color: #94A3B8;
+    text-decoration: none;
+    font-size: 0.88rem;
+    margin-bottom: 14px;
+}
+
+.ep-volver:hover {
+    color: #E2E8F0;
+}
+
+.ep-encabezado {
+    margin-bottom: 24px;
+}
+
+.ep-titulo {
+    margin: 0 0 4px;
+    font-size: 1.7rem;
+    color: #E2E8F0;
+}
+
+.ep-subtitulo {
+    margin: 0;
+    color: #94A3B8;
+    font-size: 0.92rem;
+}
+
+.ep-alerta {
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+}
+
+.ep-alerta-error {
+    background-color: rgba(239, 68, 68, 0.15);
+    border: 1px solid #ef4444;
+    color: #fca5a5;
+}
+
+.ep-grid {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 24px;
+    align-items: start;
+}
+
+/* Vista previa fija */
+.ep-preview-col {
+    position: sticky;
+    top: 24px;
+}
+
+.ep-preview-card {
+    background-color: #1A1D2B;
+    border: 1px solid #2D3348;
+    border-radius: 12px;
+    padding: 24px 20px;
+    text-align: center;
+}
+
+.ep-preview-etiqueta {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #94A3B8;
+    margin-bottom: 18px;
+}
+
+.ep-preview-avatar-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 14px;
+}
+
+.ep-preview-img,
+.ep-preview-inicial {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    border: 3px solid #8B5CF6;
+}
+
+.ep-preview-img {
+    object-fit: cover;
+    background-color: #0F111A;
+}
+
+.ep-preview-inicial {
+    background-color: #8B5CF6;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.7rem;
+    font-weight: 700;
+}
+
+.ep-preview-nombre {
+    margin: 0 0 8px;
+    font-size: 1.2rem;
+    color: #E2E8F0;
+    word-break: break-word;
+}
+
+.ep-preview-nivel {
+    display: inline-block;
+    background-color: rgba(6, 182, 212, 0.14);
+    color: #06B6D4;
+    border: 1px solid rgba(6, 182, 212, 0.4);
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin-bottom: 14px;
+}
+
+.ep-preview-bio {
+    margin: 0 0 18px;
+    font-size: 0.85rem;
+    color: #CBD5E1;
+    line-height: 1.45;
+    word-break: break-word;
+}
+
+.ep-bio-vacia {
+    color: #94A3B8;
+    font-style: italic;
+}
+
+.ep-preview-pie {
+    padding-top: 14px;
+    border-top: 1px solid #2D3348;
+    font-size: 0.78rem;
+    color: #94A3B8;
+}
+
+/* Formulario */
+.ep-form-card {
+    background-color: #1A1D2B;
+    border: 1px solid #2D3348;
+    border-radius: 12px;
+    padding: 24px;
+}
+
+.ep-seccion-titulo {
+    margin: 0 0 4px;
+    font-size: 1.1rem;
+    color: #E2E8F0;
+}
+
+.ep-seccion-desc {
+    margin: 0 0 18px;
+    font-size: 0.85rem;
+    color: #94A3B8;
+}
+
+.ep-separador {
+    border: none;
+    border-top: 1px solid #2D3348;
+    margin: 24px 0;
+}
+
+.ep-campo {
+    margin-bottom: 16px;
+}
+
+.ep-campo label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #E2E8F0;
+}
+
+.ep-campo input[type="text"],
+.ep-campo input[type="url"],
+.ep-campo input[type="password"],
+.ep-campo textarea {
+    width: 100%;
+    background-color: #121521;
+    border: 1px solid #2D3348;
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: #E2E8F0;
+    font-family: inherit;
+    font-size: 0.92rem;
+}
+
+.ep-campo input:focus,
+.ep-campo textarea:focus {
+    outline: none;
+    border-color: #8B5CF6 !important;
+    box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.25);
+}
+
+.ep-campo textarea {
+    resize: vertical;
+    min-height: 92px;
+}
+
+.ep-ayuda {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: #94A3B8;
+}
+
+.ep-contador-fila {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 6px;
+}
+
+.ep-contador {
+    font-size: 0.78rem;
+    color: #94A3B8;
+}
+
+/* Dropzone foto */
+.ep-dropzone {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    background-color: #121521;
+    border: 1px dashed #3B425E;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+}
+
+.ep-dropzone:hover {
+    border-color: #8B5CF6;
+}
+
+.ep-dropzone-icono {
+    font-size: 1.4rem;
+    color: #8B5CF6;
+    line-height: 1;
+}
+
+.ep-dropzone-textos {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 170px;
+}
+
+.ep-dropzone-textos strong {
+    font-size: 0.9rem;
+    color: #E2E8F0;
+}
+
+.ep-dropzone-textos small {
+    font-size: 0.78rem;
+    color: #94A3B8;
+}
+
+.ep-dropzone-btn {
+    background-color: #1E2336;
+    border: 1px solid #3B425E;
+    color: #E2E8F0;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.ep-archivo-nombre {
+    font-size: 0.8rem;
+    color: #94A3B8;
+}
+
+.ep-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.86rem;
+    color: #CBD5E1;
+    cursor: pointer;
+}
+
+.ep-checkbox input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #8B5CF6;
+}
+
+/* Botones inferiores */
+.ep-acciones {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #2D3348;
+}
+
+.ep-btn-cancelar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: transparent;
+    border: 1px solid #2D3348;
+    color: #E2E8F0;
+    text-decoration: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.ep-btn-cancelar:hover {
+    border-color: #64748B;
+}
+
+.ep-btn-guardar {
+    background-color: #8B5CF6;
+    border: none;
+    color: #ffffff;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ep-btn-guardar:hover {
+    background-color: #7c3aed;
+}
+
+@media (max-width: 780px) {
+    .ep-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ep-preview-col {
+        position: static;
+    }
+
+    .ep-acciones {
+        flex-direction: column-reverse;
+    }
+
+    .ep-btn-cancelar,
+    .ep-btn-guardar {
+        width: 100%;
+    }
+}

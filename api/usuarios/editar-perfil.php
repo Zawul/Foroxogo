@@ -18,16 +18,19 @@ $bio = trim($_POST['bio'] ?? '');
 $avatarUrl = trim($_POST['avatar_url'] ?? '');
 $nuevaPassword = $_POST['nueva_password'] ?? '';
 $eliminarAvatar = isset($_POST['eliminar_avatar']);
+$redirBase = (isset($_POST['origen']) && $_POST['origen'] === 'pagina')
+    ? '../../editar-perfil.php'
+    : '../../perfil.php';
 
-if ($nuevoUsuario === '' || mb_strlen($nuevoUsuario) < 3) {
-    header('Location: ../../perfil.php?error=usuario_invalido');
+if ($nuevoUsuario === '' || mb_strlen($nuevoUsuario, 'UTF-8') < 3) {
+    header('Location: ' . $redirBase . '?error=usuario_invalido');
     exit;
 }
 
 $stmtCheck = $pdo->prepare("SELECT id FROM usuarios WHERE usuario = :u AND id != :uid LIMIT 1");
 $stmtCheck->execute(['u' => $nuevoUsuario, 'uid' => $uid]);
 if ($stmtCheck->fetch()) {
-    header('Location: ../../perfil.php?error=usuario_ocupado');
+    header('Location: ' . $redirBase . '?error=usuario_ocupado');
     exit;
 }
 
@@ -51,7 +54,7 @@ if (isset($_FILES['avatar_file']) && $_FILES['avatar_file']['error'] === UPLOAD_
     ];
 
     if (!isset($permitidos[$mime])) {
-        header('Location: ../../perfil.php?error=formato_imagen');
+        header('Location: ' . $redirBase . '?error=formato_imagen');
         exit;
     }
 

@@ -181,7 +181,7 @@ $urlPerfilPublico = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'h
                     </div>
 
                     <div class="perfil-acciones-cabecera">
-                        <button type="button" id="btn-toggle-editar-perfil" class="perfil-btn-primario">
+                        <button type="button" id="btn-ir-editar-perfil" class="perfil-btn-primario">
                             Editar perfil
                         </button>
                         <button type="button" id="btn-compartir-perfil" data-url="<?= htmlspecialchars($urlPerfilPublico) ?>" class="perfil-btn-secundario">
@@ -214,54 +214,6 @@ $urlPerfilPublico = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'h
                         <span class="perfil-stat-valor"><?= $totalJuegosActivos ?></span>
                         <span class="perfil-stat-etiqueta">Juegos activos</span>
                     </div>
-                </div>
-
-                <!-- Menú desplegable de edición de perfil -->
-                <div id="menu-editar-perfil" class="perfil-editor-panel" style="display: <?= $error ? 'block' : 'none' ?>;">
-                    <h2 class="perfil-editor-titulo">Editar perfil</h2>
-
-                    <form action="api/usuarios/editar-perfil.php" method="POST" enctype="multipart/form-data" class="perfil-editor-form">
-                        <div class="perfil-editor-grid">
-                            <div class="perfil-campo">
-                                <label for="campo-usuario">Nombre de usuario</label>
-                                <input id="campo-usuario" type="text" name="usuario" value="<?= htmlspecialchars($datosUsuario['usuario']) ?>" required minlength="3">
-                            </div>
-
-                            <div class="perfil-campo">
-                                <label for="campo-password">Nueva contraseña (opcional)</label>
-                                <input id="campo-password" type="password" name="nueva_password" placeholder="Dejar en blanco para no cambiar">
-                            </div>
-                        </div>
-
-                        <div class="perfil-campo">
-                            <label for="campo-bio">Biografía</label>
-                            <textarea id="campo-bio" name="bio" rows="3" placeholder="Cuéntanos a qué juegas, tus géneros favoritos o qué buscas en el foro..."><?= htmlspecialchars($datosUsuario['bio'] ?? '') ?></textarea>
-                        </div>
-
-                        <div class="perfil-editor-grid">
-                            <div class="perfil-campo">
-                                <label for="campo-avatar-file">Subir foto de perfil</label>
-                                <input id="campo-avatar-file" type="file" name="avatar_file" accept="image/jpeg,image/png,image/webp,image/gif">
-                            </div>
-
-                            <div class="perfil-campo">
-                                <label for="campo-avatar-url">O enlace (URL) de imagen</label>
-                                <input id="campo-avatar-url" type="url" name="avatar_url" placeholder="https://...">
-                            </div>
-                        </div>
-
-                        <?php if (!empty($datosUsuario['avatar'])): ?>
-                            <label class="perfil-checkbox-label">
-                                <input type="checkbox" name="eliminar_avatar" value="1">
-                                Restaurar avatar inicial (quitar foto actual)
-                            </label>
-                        <?php endif; ?>
-
-                        <div class="perfil-editor-botones">
-                            <button type="button" id="btn-cancelar-editar-perfil" class="perfil-btn-secundario">Cancelar</button>
-                            <button type="submit" class="perfil-btn-primario">Guardar cambios</button>
-                        </div>
-                    </form>
                 </div>
             </div>
         </section>
@@ -404,23 +356,6 @@ $urlPerfilPublico = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'h
     <script src="js/main.js"></script>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
-            // Desplegable editar perfil
-            const btnToggle = document.getElementById("btn-toggle-editar-perfil");
-            const btnCancelar = document.getElementById("btn-cancelar-editar-perfil");
-            const menu = document.getElementById("menu-editar-perfil");
-
-            if (btnToggle && menu) {
-                btnToggle.addEventListener("click", () => {
-                    menu.style.display = menu.style.display === "none" ? "block" : "none";
-                });
-            }
-
-            if (btnCancelar && menu) {
-                btnCancelar.addEventListener("click", () => {
-                    menu.style.display = "none";
-                });
-            }
-
             // Pestañas Publicaciones / Comentarios
             const tabs = document.querySelectorAll(".perfil-tab");
             const paneles = document.querySelectorAll(".perfil-tab-contenido");
@@ -456,6 +391,12 @@ $urlPerfilPublico = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'h
                 });
             }
         });
+        const btnEditarPerfil = document.getElementById("btn-ir-editar-perfil");
+        if (btnEditarPerfil) {
+            btnEditarPerfil.addEventListener("click", () => {
+            window.location.href = "editar-perfil.php";
+        });
+}
     </script>
 </body>
 </html>
