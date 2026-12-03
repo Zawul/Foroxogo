@@ -3,36 +3,207 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$paginaActual = basename($_SERVER['PHP_SELF']);
-$esPaginaConBuscador = in_array($paginaActual, ['juegos.php', 'publicaciones.php']);
-$usuarioActivo = $_SESSION['usuario_activo'] ?? null;
+$usuarioSesion = $_SESSION['usuario_activo'] ?? null;
+$sesionActiva = is_array($usuarioSesion) && !empty($usuarioSesion['id']);
+
+$headerNombre = '';
+$headerCorreo = '';
+$headerAvatar = '';
+$headerIniciales = '';
+$headerNivel = 1;
+$headerRango = 'Novato';
+
+if ($sesionActiva) {
+    $uidHeader = (int)$usuarioSesion['id'];
+    $headerNombre = (string)($usuarioSesion['usuario'] ?? 'Usuario');
+    $headerCorreo = (string)($usuarioSesion['correo'] ?? '');
+    $headerAvatar = (string)($usuarioSesion['avatar'] ?? '');
+
+    if (isset($pdo) && $pdo instanceof PDO) {
+        try {
+            $stmtHdrUser = $pdo->prepare("SELECT usuario, correo, avatar FROM usuarios WHERE id = :uid LIMIT 1");
+            $stmtHdrUser->execute(['uid' => $uidHeader]);
+            $filaHdrUser = $stmtHdrUser->fetch();
+
+            if ($filaHdrUser) {
+                $headerNombre = (string)($filaHdrUser['usuario'] ?? $headerNombre);
+                $headerCorreo = (string)($filaHdrUser['correo'] ?? $headerCorreo);
+                $headerAvatar = (string)($filaHdrUser['avatar'] ?? '');
+                $_SESSION['usuario_activo']['usuario'] = $headerNombre;
+                $_SESSION['usuario_activo']['avatar'] = $headerAvatar;
+                if ($headerCorreo !== '') {
+                    $_SESSION['usuario_activo']['correo'] = $headerCorreo;
+                }
+            }
+
+            $stmtHdrPubs = $pdo->prepare("SELECT COUNT(*) FROM publicaciones WHERE usuario_id = :uid");
+            $stmtHdrPubs->execute(['uid' => $uidHeader]);
+            $pubsHdr = (int)$stmtHdrPubs->fetchColumn();
+
+            $stmtHdrComms = $pdo->prepare("SELECT COUNT(*) FROM comentarios WHERE usuario_id = :uid");
+            $stmtHdrComms->execute(['uid' => $uidHeader]);
+            $commsHdr = (int)$stmtHdrComms->fetchColumn();
+
+            $stmtHdrVotos = $pdo->prepare("
+                SELECT COALESCE(SUM(v.tipo), 0)
+                FROM votos v
+                INNER JOIN publicaciones p ON p.id = v.publicacion_id
+                WHERE p.usuario_id = :uid
+            ");
+            $stmtHdrVotos->execute(['uid' => $uidHeader]);
+            $votosHdr = (int)$stmtHdrVotos->fetchColumn();
+
+            $xpHdr = ($pubsHdr * 20) + ($commsHdr * 5) + max(0, $votosHdr * 2);
+            $headerNivel = (int)floor($xpHdr / 100) + 1;
+
+            $rangosHdr = [
+                1 => 'Novato',
+                2 => 'Explorador',
+                3 => 'Aventurero',
+                4 => 'Estratega',
+                5 => 'Veterano',
+                7 => 'Leyenda',
+            ];
+            foreach ($rangosHdr as $lvl => $nombreRango) {
+                if ($headerNivel >= $lvl) {
+                    $headerRango = $nombreRango;
+                }
+            }
+        } catch (Throwable $e) {
+            // Mantiene los valores de sesión si alguna consulta falla
+        }
+    }
+
+    $headerIniciales = mb_strtoupper(mb_substr($headerNombre, 0, 2, 'UTF-8'), 'UTF-8');
+    if ($headerIniciales === '') {
+        $headerIniciales = 'U';
+    }
+}
+
+$paginaActual = basename($_SERVER['PHP_SELF'] ?? 'index.php');
+$terminoBusqueda = trim($_GET['q'] ?? '');
 ?>
-<header class="navbar" style="background-color: #1A1D2B; border-bottom: 1px solid #2D3348; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center;">
-    <div class="nav-brand" style="display: flex; align-items: center; gap: 20px;">
-        <a href="index.php" style="color: #06B6D4; font-size: 1.5rem; font-weight: 700; text-decoration: none;">ForoXogo</a>
-        <nav style="display: flex; gap: 15px;">
-            <a href="index.php" style="color: <?= $paginaActual === 'index.php' ? '#E2E8F0' : '#94A3B8' ?>; text-decoration: none;">Inicio</a>
-            <a href="juegos.php" style="color: <?= $paginaActual === 'juegos.php' ? '#E2E8F0' : '#94A3B8' ?>; text-decoration: none;">Juegos</a>
-            <a href="publicaciones.php" style="color: <?= $paginaActual === 'publicaciones.php' ? '#E2E8F0' : '#94A3B8' ?>; text-decoration: none;">Publicaciones</a>
-        </nav>
-    </div>
+<link rel="stylesheet" href="css/header.css">
 
-    <?php if ($esPaginaConBuscador): ?>
-        <div class="nav-search" style="flex: 1; max-width: 400px; margin: 0 30px;">
-            <input type="text" id="global-search" placeholder="Buscar..." style="width: 100%; background-color: #0F111A; border: 1px solid #2D3348; border-radius: 8px; padding: 8px 12px; color: #E2E8F0; font-size: 0.9rem;">
+<header class="fx-header">
+    <div class="fx-header-inner">
+        <div class="fx-header-izq">
+            <a href="index.php" class="fx-logo">ForoXogo</a>
+
+            <nav class="fx-nav" aria-label="Navegación principal">
+                <a href="index.php" class="fx-nav-link <?= $paginaActual === 'index.php' ? 'active' : '' ?>">Inicio</a>
+                <a href="juegos.php" class="fx-nav-link <?= $paginaActual === 'juegos.php' ? 'active' : '' ?>">Juegos</a>
+                <a href="publicaciones.php" class="fx-nav-link <?= $paginaActual === 'publicaciones.php' ? 'active' : '' ?>">Publicaciones</a>
+            </nav>
         </div>
-    <?php else: ?>
-        <div style="flex: 1;"></div>
-    <?php endif; ?>
 
-    <div class="nav-auth" style="display: flex; gap: 10px; align-items: center;" id="nav-auth-container">
-        <?php if ($usuarioActivo): ?>
-            <a href="crear-publicacion.php" style="background-color: #8B5CF6; color: white; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-size: 0.9rem; font-weight: 600;">+ Publicar</a>
-            <a href="perfil.php" style="color: #E2E8F0; text-decoration: none; font-weight: 600; margin-left: 5px;">👤 <?= htmlspecialchars($usuarioActivo['usuario']) ?></a>
-            <a href="api/auth/logout.php" style="background-color: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; font-weight: 600; margin-left: 8px;">Cerrar sesión</a>
-        <?php else: ?>
-            <a href="login.php" style="color: #E2E8F0; text-decoration: none; padding: 8px 14px;">Iniciar Sesión</a>
-            <a href="registro.php" style="background-color: #8B5CF6; color: white; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: 600;">Registrarse</a>
-        <?php endif; ?>
+        <div class="fx-header-der">
+            <form action="buscar.php" method="GET" class="fx-search-form" role="search">
+                <input
+                    type="search"
+                    name="q"
+                    value="<?= htmlspecialchars($terminoBusqueda) ?>"
+                    placeholder="Buscar..."
+                    aria-label="Buscar en ForoXogo"
+                    class="fx-search-input"
+                >
+            </form>
+
+            <?php if ($sesionActiva): ?>
+                <a href="crear-publicacion.php" class="fx-btn-publicar">+ Publicar</a>
+
+                <div class="fx-user-menu-wrap" id="fxUserMenuWrap">
+                    <button
+                        type="button"
+                        id="fxUserPillBtn"
+                        class="fx-user-pill"
+                        aria-haspopup="menu"
+                        aria-expanded="false"
+                        aria-controls="fxUserDropdown"
+                    >
+                        <?php if ($headerAvatar !== ''): ?>
+                            <img src="<?= htmlspecialchars($headerAvatar) ?>" alt="Avatar de <?= htmlspecialchars($headerNombre) ?>" class="fx-pill-avatar-img">
+                        <?php else: ?>
+                            <span class="fx-pill-avatar-inicial"><?= htmlspecialchars($headerIniciales) ?></span>
+                        <?php endif; ?>
+
+                        <span class="fx-pill-nombre"><?= htmlspecialchars($headerNombre) ?></span>
+
+                        <svg class="fx-pill-flecha" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                            <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+
+                    <div id="fxUserDropdown" class="fx-dropdown" role="menu" aria-labelledby="fxUserPillBtn" hidden>
+                        <div class="fx-dropdown-header">
+                            <?php if ($headerAvatar !== ''): ?>
+                                <img src="<?= htmlspecialchars($headerAvatar) ?>" alt="Avatar de <?= htmlspecialchars($headerNombre) ?>" class="fx-dd-avatar-img">
+                            <?php else: ?>
+                                <div class="fx-dd-avatar-inicial"><?= htmlspecialchars($headerIniciales) ?></div>
+                            <?php endif; ?>
+
+                            <div class="fx-dd-identidad">
+                                <div class="fx-dd-nombre"><?= htmlspecialchars($headerNombre) ?></div>
+                                <?php if ($headerCorreo !== ''): ?>
+                                    <div class="fx-dd-correo"><?= htmlspecialchars($headerCorreo) ?></div>
+                                <?php endif; ?>
+                                <span class="fx-dd-nivel">Nivel <?= (int)$headerNivel ?> &middot; <?= htmlspecialchars($headerRango) ?></span>
+                            </div>
+                        </div>
+
+                        <hr class="fx-dd-separador">
+
+                        <div class="fx-dd-lista">
+                            <a href="perfil.php" class="fx-dd-item" role="menuitem">
+                                <svg class="fx-dd-icono" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                    <path d="M10 10.5C12.2091 10.5 14 8.70914 14 6.5C14 4.29086 12.2091 2.5 10 2.5C7.79086 2.5 6 4.29086 6 6.5C6 8.70914 7.79086 10.5 10 10.5Z" stroke="currentColor" stroke-width="1.6"/>
+                                    <path d="M3.5 17.25C3.5 14.3505 6.41015 12 10 12C13.5899 12 16.5 14.3505 16.5 17.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                                </svg>
+                                <span>Mi perfil</span>
+                            </a>
+
+                            <a href="perfil.php#tab-publicaciones" class="fx-dd-item" role="menuitem">
+                                <svg class="fx-dd-icono" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                    <path d="M5.5 3.5H12.5L15.5 6.5V16.5H5.5V3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                                    <path d="M8 9.5H13M8 12.5H13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                                </svg>
+                                <span>Mis publicaciones</span>
+                            </a>
+
+                            <a href="editar-perfil.php" class="fx-dd-item" role="menuitem">
+                                <svg class="fx-dd-icono" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                    <path d="M12.8 3.7L16.3 7.2L7.5 16H4V12.5L12.8 3.7Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                                </svg>
+                                <span>Editar perfil</span>
+                            </a>
+
+                            <a href="crear-publicacion.php" class="fx-dd-item" role="menuitem">
+                                <svg class="fx-dd-icono" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                    <path d="M10 4.5V15.5M4.5 10H15.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                                </svg>
+                                <span>Crear publicación</span>
+                            </a>
+                        </div>
+
+                        <hr class="fx-dd-separador">
+
+                        <a href="api/auth/logout.php" class="fx-dd-item fx-dd-salir" role="menuitem">
+                            <svg class="fx-dd-icono" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                <path d="M8 4.5H5C4.17157 4.5 3.5 5.17157 3.5 6V14C3.5 14.8284 4.17157 15.5 5 15.5H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                                <path d="M12.5 13L16 10L12.5 7M15.5 10H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <span>Cerrar sesión</span>
+                        </a>
+                    </div>
+                </div>
+            <?php else: ?>
+                <div class="fx-auth-acciones">
+                    <a href="login.php" class="fx-btn-login">Iniciar sesión</a>
+                    <a href="registro.php" class="fx-btn-registro">Registrarse</a>
+                </div>
+            <?php endif; ?>
+        </div>
     </div>
 </header>
+
+<script src="js/header.js"></script>
