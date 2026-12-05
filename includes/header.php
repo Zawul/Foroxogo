@@ -91,10 +91,11 @@ $terminoBusqueda = trim($_GET['q'] ?? '');
             <a href="index.php" class="fx-logo">ForoXogo</a>
 
             <nav class="fx-nav" aria-label="Navegación principal">
-                <a href="index.php" class="fx-nav-link <?= $paginaActual === 'index.php' ? 'active' : '' ?>">Inicio</a>
-                <a href="juegos.php" class="fx-nav-link <?= $paginaActual === 'juegos.php' ? 'active' : '' ?>">Juegos</a>
-                <a href="publicaciones.php" class="fx-nav-link <?= $paginaActual === 'publicaciones.php' ? 'active' : '' ?>">Publicaciones</a>
-            </nav>
+            <a href="index.php" class="fx-nav-link <?= $paginaActual === 'index.php' ? 'active' : '' ?>">Inicio</a>
+            <a href="juegos.php" class="fx-nav-link <?= $paginaActual === 'juegos.php' ? 'active' : '' ?>">Juegos</a>
+            <a href="foros.php" class="fx-nav-link <?= in_array($paginaActual, ['foros.php', 'foro.php', 'moderacion.php', 'crear-comunidad.php'], true) ? 'active' : '' ?>">Foros</a>
+            <a href="publicaciones.php" class="fx-nav-link <?= $paginaActual === 'publicaciones.php' ? 'active' : '' ?>">Publicaciones</a>
+        </nav>
         </div>
 
         <div class="fx-header-der">
