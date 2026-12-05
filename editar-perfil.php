@@ -55,6 +55,7 @@ foreach ($rangos as $lvl => $nombreRango) {
 }
 
 $nombreActual = $usuario['usuario'];
+$correoActual = $usuario['correo'] ?? '';
 $bioActual = $usuario['bio'] ?? '';
 $avatarActual = $usuario['avatar'] ?? '';
 $inicialAvatar = mb_strtoupper(mb_substr($nombreActual, 0, 2, 'UTF-8'), 'UTF-8');
@@ -70,9 +71,15 @@ $miembroDesde = 'Miembro desde ' . $mesesEs[(int)date('n', $tsRegistro)] . ' de 
 $errorMsg = '';
 if (isset($_GET['error'])) {
     $errores = [
-        'usuario_invalido' => 'El nombre de usuario debe tener al menos 3 caracteres.',
-        'usuario_ocupado'  => 'Ese nombre de usuario ya está en uso.',
-        'formato_imagen'   => 'Formato de imagen no válido. Usa JPG, PNG, WEBP o GIF.',
+        'usuario_invalido'     => 'El nombre de usuario debe tener al menos 3 caracteres.',
+        'usuario_ocupado'      => 'Ese nombre de usuario ya está en uso.',
+        'correo_invalido'      => 'Introduce un correo electrónico válido.',
+        'correo_ocupado'       => 'Ese correo electrónico ya está en uso.',
+        'password_incompleta'  => 'Para cambiar la contraseña debes rellenar la actual, la nueva y repetirla.',
+        'password_actual_mal'  => 'La contraseña actual no es correcta.',
+        'password_no_coincide' => 'La nueva contraseña y su repetición no coinciden.',
+        'password_corta'       => 'La nueva contraseña debe tener al menos 6 caracteres.',
+        'formato_imagen'       => 'Formato de imagen no válido. Usa JPG, PNG, WEBP o GIF.',
     ];
     $errorMsg = $errores[$_GET['error']] ?? 'No se pudieron guardar los cambios.';
 }
@@ -153,6 +160,18 @@ if (isset($_GET['error'])) {
                     </div>
 
                     <div class="ep-campo">
+                        <label for="usuario">Correo electrónico</label>
+                        <input
+                            type="email"
+                            id="correo"
+                            name="correo"
+                            value="<?= htmlspecialchars($correoActual) ?>"
+                            maxlength="120"
+                            required
+                        >
+                    </div>
+
+                    <div class="ep-campo">
                         <label for="bio">Biografía</label>
                         <textarea
                             id="bio"
@@ -207,7 +226,18 @@ if (isset($_GET['error'])) {
                 <!-- Seguridad -->
                 <section class="ep-seccion">
                     <h2 class="ep-seccion-titulo">Seguridad</h2>
-                    <p class="ep-seccion-desc">Deja la contraseña vacía si no quieres cambiarla.</p>
+                    <p class="ep-seccion-desc">Deja estos tres campos vacíos si no quieres cambiar tu contraseña.</p>
+
+                    <div class="ep-campo">
+                        <label for="password_actual">Contraseña actual</label>
+                        <input
+                            type="password"
+                            id="password_actual"
+                            name="password_actual"
+                            autocomplete="current-password"
+                            placeholder="Introduce tu contraseña actual"
+                        >
+                    </div>
 
                     <div class="ep-campo">
                         <label for="nueva_password">Nueva contraseña</label>
@@ -216,8 +246,22 @@ if (isset($_GET['error'])) {
                             id="nueva_password"
                             name="nueva_password"
                             autocomplete="new-password"
-                            placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"
+                            minlength="6"
+                            placeholder="Mínimo 6 caracteres"
                         >
+                    </div>
+
+                    <div class="ep-campo">
+                        <label for="repetir_password">Repetir nueva contraseña</label>
+                        <input
+                            type="password"
+                            id="repetir_password"
+                            name="repetir_password"
+                            autocomplete="new-password"
+                            minlength="6"
+                            placeholder="Repite la nueva contraseña"
+                        >
+                        <small id="estadoPasswordMsg" class="ep-ayuda"></small>
                     </div>
                 </section>
 
@@ -245,6 +289,11 @@ if (isset($_GET['error'])) {
         const previewBio = document.getElementById('previewBio');
         const previewImg = document.getElementById('previewAvatarImg');
         const previewInicial = document.getElementById('previewAvatarInicial');
+
+        const inputPassActual = document.getElementById('password_actual');
+        const inputPassNueva = document.getElementById('nueva_password');
+        const inputPassRepetir = document.getElementById('repetir_password');
+        const estadoPassMsg = document.getElementById('estadoPasswordMsg');
 
         const inicialBase = <?= json_encode($inicialAvatar) ?>;
         const avatarActual = <?= json_encode($avatarActual) ?>;
@@ -321,6 +370,42 @@ if (isset($_GET['error'])) {
                 mostrarImagen(url !== '' ? url : (avatarActual || ''));
             }
         });
+
+        function comprobarCoincidenciaPass() {
+            if (!inputPassNueva || !inputPassRepetir || !estadoPassMsg) return;
+
+            const nueva = inputPassNueva.value;
+            const repetir = inputPassRepetir.value;
+
+            if (nueva === '' && repetir === '') {
+                estadoPassMsg.textContent = '';
+                estadoPassMsg.style.color = '#94A3B8';
+                return;
+            }
+
+            if (nueva.length > 0 && nueva.length < 6) {
+                estadoPassMsg.textContent = 'La nueva contraseña debe tener al menos 6 caracteres.';
+                estadoPassMsg.style.color = '#f87171';
+                return;
+            }
+
+            if (repetir !== '' && nueva !== repetir) {
+                estadoPassMsg.textContent = 'Las contraseñas nuevas no coinciden.';
+                estadoPassMsg.style.color = '#f87171';
+                return;
+            }
+
+            if (nueva !== '' && nueva === repetir) {
+                estadoPassMsg.textContent = 'Las contraseñas nuevas coinciden.';
+                estadoPassMsg.style.color = '#34d399';
+            }
+        }
+
+        if (inputPassNueva) inputPassNueva.addEventListener('input', comprobarCoincidenciaPass);
+        if (inputPassRepetir) inputPassRepetir.addEventListener('input', comprobarCoincidenciaPass);
+        if (inputPassActual) {
+            inputPassActual.addEventListener('input', comprobarCoincidenciaPass);
+        }
     })();
     </script>
 </body>

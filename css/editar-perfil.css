@@ -182,6 +182,7 @@
 }
 
 .ep-campo input[type="text"],
+.ep-campo input[type="email"],
 .ep-campo input[type="url"],
 .ep-campo input[type="password"],
 .ep-campo textarea {

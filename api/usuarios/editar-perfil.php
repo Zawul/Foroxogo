@@ -13,30 +13,52 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $uid = (int)$_SESSION['usuario_activo']['id'];
+$origen = $_POST['origen'] ?? '';
+$rutaErrorBase = ($origen === 'pagina') ? '../../editar-perfil.php' : '../../perfil.php';
+$sepError = str_contains($rutaErrorBase, '?') ? '&' : '?';
+
 $nuevoUsuario = trim($_POST['usuario'] ?? '');
+$nuevoCorreo = trim($_POST['correo'] ?? '');
 $bio = trim($_POST['bio'] ?? '');
 $avatarUrl = trim($_POST['avatar_url'] ?? '');
+$passwordActual = $_POST['password_actual'] ?? '';
 $nuevaPassword = $_POST['nueva_password'] ?? '';
+$repetirPassword = $_POST['repetir_password'] ?? '';
 $eliminarAvatar = isset($_POST['eliminar_avatar']);
-$redirBase = (isset($_POST['origen']) && $_POST['origen'] === 'pagina')
-    ? '../../editar-perfil.php'
-    : '../../perfil.php';
 
 if ($nuevoUsuario === '' || mb_strlen($nuevoUsuario, 'UTF-8') < 3) {
-    header('Location: ' . $redirBase . '?error=usuario_invalido');
+    header('Location: ' . $rutaErrorBase . $sepError . 'error=usuario_invalido');
     exit;
 }
 
-$stmtCheck = $pdo->prepare("SELECT id FROM usuarios WHERE usuario = :u AND id != :uid LIMIT 1");
-$stmtCheck->execute(['u' => $nuevoUsuario, 'uid' => $uid]);
-if ($stmtCheck->fetch()) {
-    header('Location: ' . $redirBase . '?error=usuario_ocupado');
+if ($nuevoCorreo === '' || !filter_var($nuevoCorreo, FILTER_VALIDATE_EMAIL)) {
+    header('Location: ' . $rutaErrorBase . $sepError . 'error=correo_invalido');
     exit;
 }
 
-$stmtActual = $pdo->prepare("SELECT avatar FROM usuarios WHERE id = :uid LIMIT 1");
+$stmtCheckUser = $pdo->prepare("SELECT id FROM usuarios WHERE usuario = :u AND id != :uid LIMIT 1");
+$stmtCheckUser->execute(['u' => $nuevoUsuario, 'uid' => $uid]);
+if ($stmtCheckUser->fetch()) {
+    header('Location: ' . $rutaErrorBase . $sepError . 'error=usuario_ocupado');
+    exit;
+}
+
+$stmtCheckCorreo = $pdo->prepare("SELECT id FROM usuarios WHERE correo = :c AND id != :uid LIMIT 1");
+$stmtCheckCorreo->execute(['c' => $nuevoCorreo, 'uid' => $uid]);
+if ($stmtCheckCorreo->fetch()) {
+    header('Location: ' . $rutaErrorBase . $sepError . 'error=correo_ocupado');
+    exit;
+}
+
+$stmtActual = $pdo->prepare("SELECT avatar, password FROM usuarios WHERE id = :uid LIMIT 1");
 $stmtActual->execute(['uid' => $uid]);
 $actual = $stmtActual->fetch();
+
+if (!$actual) {
+    header('Location: ../../login.php');
+    exit;
+}
+
 $avatarFinal = $actual['avatar'] ?? null;
 
 if ($eliminarAvatar) {
@@ -54,7 +76,7 @@ if (isset($_FILES['avatar_file']) && $_FILES['avatar_file']['error'] === UPLOAD_
     ];
 
     if (!isset($permitidos[$mime])) {
-        header('Location: ' . $redirBase . '?error=formato_imagen');
+        header('Location: ' . $rutaErrorBase . $sepError . 'error=formato_imagen');
         exit;
     }
 
@@ -71,22 +93,58 @@ if (isset($_FILES['avatar_file']) && $_FILES['avatar_file']['error'] === UPLOAD_
     $avatarFinal = $avatarUrl;
 }
 
-$bioFinal = $bio !== '' ? $bio : null;
+$bioFinal = $bio !== '' ? mb_substr($bio, 0, 280, 'UTF-8') : null;
 
-if ($nuevaPassword !== '') {
-    $hash = password_hash($nuevaPassword, PASSWORD_DEFAULT);
-    $stmtUpdate = $pdo->prepare("UPDATE usuarios SET usuario = :u, avatar = :a, bio = :b, password = :p WHERE id = :uid");
+$quiereCambiarPassword = ($passwordActual !== '' || $nuevaPassword !== '' || $repetirPassword !== '');
+$nuevoHashPassword = null;
+
+if ($quiereCambiarPassword) {
+    if ($passwordActual === '' || $nuevaPassword === '' || $repetirPassword === '') {
+        header('Location: ' . $rutaErrorBase . $sepError . 'error=password_incompleta');
+        exit;
+    }
+
+    if (!password_verify($passwordActual, (string)$actual['password'])) {
+        header('Location: ' . $rutaErrorBase . $sepError . 'error=password_actual_mal');
+        exit;
+    }
+
+    if (strlen($nuevaPassword) < 6) {
+        header('Location: ' . $rutaErrorBase . $sepError . 'error=password_corta');
+        exit;
+    }
+
+    if ($nuevaPassword !== $repetirPassword) {
+        header('Location: ' . $rutaErrorBase . $sepError . 'error=password_no_coincide');
+        exit;
+    }
+
+    $nuevoHashPassword = password_hash($nuevaPassword, PASSWORD_DEFAULT);
+}
+
+if ($nuevoHashPassword !== null) {
+    $stmtUpdate = $pdo->prepare("
+        UPDATE usuarios
+        SET usuario = :u, correo = :c, avatar = :a, bio = :b, password = :p
+        WHERE id = :uid
+    ");
     $stmtUpdate->execute([
         'u'   => $nuevoUsuario,
+        'c'   => $nuevoCorreo,
         'a'   => $avatarFinal,
         'b'   => $bioFinal,
-        'p'   => $hash,
+        'p'   => $nuevoHashPassword,
         'uid' => $uid
     ]);
 } else {
-    $stmtUpdate = $pdo->prepare("UPDATE usuarios SET usuario = :u, avatar = :a, bio = :b WHERE id = :uid");
+    $stmtUpdate = $pdo->prepare("
+        UPDATE usuarios
+        SET usuario = :u, correo = :c, avatar = :a, bio = :b
+        WHERE id = :uid
+    ");
     $stmtUpdate->execute([
         'u'   => $nuevoUsuario,
+        'c'   => $nuevoCorreo,
         'a'   => $avatarFinal,
         'b'   => $bioFinal,
         'uid' => $uid
@@ -94,6 +152,7 @@ if ($nuevaPassword !== '') {
 }
 
 $_SESSION['usuario_activo']['usuario'] = $nuevoUsuario;
+$_SESSION['usuario_activo']['correo'] = $nuevoCorreo;
 $_SESSION['usuario_activo']['avatar'] = $avatarFinal;
 
 header('Location: ../../perfil.php?ok=1');
