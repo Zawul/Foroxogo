@@ -160,7 +160,7 @@ if (isset($_GET['error'])) {
                     </div>
 
                     <div class="ep-campo">
-                        <label for="usuario">Correo electrónico</label>
+                        <label for="correo">Correo electrónico</label>
                         <input
                             type="email"
                             id="correo"
