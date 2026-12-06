@@ -51,6 +51,26 @@ $stmtComments = $pdo->prepare("
 $stmtComments->execute(['uid' => $uid]);
 $comentariosUsuario = $stmtComments->fetchAll();
 
+// Comunidades públicas visibles del usuario (creador siempre primero)
+$comunidadesPerfilTodas = [];
+$comunidadesSidebar = [];
+try {
+    $stmtComPerfil = $pdo->prepare("
+        SELECT c.id, c.slug, c.nombre, c.icono, c.icono_color, cm.rol,
+               (SELECT COUNT(*) FROM comunidad_miembros cm2 WHERE cm2.comunidad_id = c.id AND cm2.expulsado = 0) AS total_miembros
+        FROM comunidad_miembros cm
+        INNER JOIN comunidades c ON cm.comunidad_id = c.id
+        WHERE cm.usuario_id = :uid AND cm.expulsado = 0 AND cm.visible_en_perfil = 1
+        ORDER BY (cm.rol = 'creador') DESC, total_miembros DESC, c.nombre ASC
+    ");
+    $stmtComPerfil->execute(['uid' => $uid]);
+    $comunidadesPerfilTodas = $stmtComPerfil->fetchAll();
+    $comunidadesSidebar = array_slice($comunidadesPerfilTodas, 0, 4);
+} catch (Throwable $e) {
+    $comunidadesPerfilTodas = [];
+    $comunidadesSidebar = [];
+}
+
 $totalPublicaciones = count($publicacionesUsuario);
 $totalComentarios = count($comentariosUsuario);
 $totalLikes = array_sum(array_column($publicacionesUsuario, 'total_votos'));
@@ -315,6 +335,48 @@ $urlPerfilActual = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'ht
                             <?php if ($extra > 0): ?>
                                 <span class="perfil-chip perfil-chip-extra">+<?= $extra ?></span>
                             <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Comunidades -->
+                <div class="perfil-side-card">
+                    <div class="perfil-side-cabecera-flex">
+                        <h2 class="perfil-side-titulo">Comunidades</h2>
+                        <span class="perfil-side-contador"><?= count($comunidadesPerfilTodas) ?> foros</span>
+                    </div>
+
+                    <?php if (empty($comunidadesSidebar)): ?>
+                        <p class="perfil-side-vacio">No hay comunidades públicas visibles.</p>
+                    <?php else: ?>
+                        <div class="perfil-comunidades-lista">
+                            <?php foreach ($comunidadesSidebar as $com): ?>
+                                <?php
+                                    $esCreadorForo = ($com['rol'] === 'creador');
+                                    $siglasForo = mb_strtoupper(mb_substr($com['icono'] ?: $com['nombre'], 0, 2, 'UTF-8'), 'UTF-8');
+                                    $colorForo = $com['icono_color'] ?: '#8B5CF6';
+                                ?>
+                                <a href="foro.php?f=<?= urlencode($com['slug']) ?>" class="perfil-com-fila <?= $esCreadorForo ? 'es-creador' : '' ?>">
+                                    <div class="perfil-com-icono" style="background-color: <?= htmlspecialchars($colorForo) ?>;">
+                                        <?= htmlspecialchars($siglasForo) ?>
+                                    </div>
+
+                                    <div class="perfil-com-info">
+                                        <div class="perfil-com-nombre"><?= htmlspecialchars($com['nombre']) ?></div>
+                                        <div class="perfil-com-sub">
+                                            f/<?= htmlspecialchars($com['slug']) ?> &middot; <?= number_format((int)$com['total_miembros'], 0, ',', '.') ?> miembros
+                                        </div>
+                                    </div>
+
+                                    <?php if ($esCreadorForo): ?>
+                                        <span class="perfil-com-rol creador">&#9733; Creador</span>
+                                    <?php elseif ($com['rol'] === 'moderador'): ?>
+                                        <span class="perfil-com-rol moderador">Moderador</span>
+                                    <?php else: ?>
+                                        <span class="perfil-com-rol miembro">Miembro</span>
+                                    <?php endif; ?>
+                                </a>
+                            <?php endforeach; ?>
                         </div>
                     <?php endif; ?>
                 </div>

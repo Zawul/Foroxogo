@@ -359,3 +359,177 @@
         width: 100%;
     }
 }
+.ep-priv-general-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background-color: #121521;
+    border: 1px solid #262C40;
+}
+
+.ep-priv-titulo {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #E2E8F0;
+}
+
+.ep-priv-desc {
+    font-size: 0.78rem;
+    color: #94A3B8;
+    margin-top: 2px;
+}
+
+.ep-subseccion-label {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #CBD5E1;
+    margin-top: 4px;
+}
+
+.ep-com-priv-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ep-com-priv-fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background-color: #121521;
+    border: 1px solid #262C40;
+    flex-wrap: wrap;
+}
+
+.ep-com-priv-fila.oculta-activa {
+    border-color: rgba(139, 92, 246, 0.55);
+    background-color: rgba(139, 92, 246, 0.08);
+}
+
+.ep-com-priv-izq {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+}
+
+.ep-com-priv-icono {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    color: #ffffff;
+    font-size: 0.76rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.ep-com-priv-nombre {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #E2E8F0;
+}
+
+.ep-com-priv-slug {
+    font-size: 0.76rem;
+    color: #94A3B8;
+}
+
+.ep-com-priv-der {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ep-rol-tag {
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background-color: rgba(139, 92, 246, 0.18);
+    color: #c4b5fd;
+    border: 1px solid rgba(139, 92, 246, 0.45);
+}
+
+.ep-rol-tag.cyan {
+    background-color: rgba(6, 182, 212, 0.16);
+    color: #22d3ee;
+    border: 1px solid rgba(6, 182, 212, 0.4);
+}
+
+.ep-rol-tag.gris {
+    background-color: #1A1D2B;
+    color: #94A3B8;
+    border: 1px solid #2D3348;
+}
+
+.ep-estado-visibilidad {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #94A3B8;
+    min-width: 52px;
+    text-align: right;
+}
+
+.ep-estado-visibilidad.oculta {
+    color: #c4b5fd;
+}
+
+/* Interruptor tipo switch */
+.ep-switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.ep-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.ep-switch-slider {
+    position: absolute;
+    inset: 0;
+    background-color: #2D3348;
+    border-radius: 999px;
+    transition: background-color 0.2s ease;
+}
+
+.ep-switch-slider::before {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #ffffff;
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+}
+
+.ep-switch input:checked + .ep-switch-slider {
+    background-color: #8B5CF6;
+}
+
+.ep-switch input:checked + .ep-switch-slider::before {
+    transform: translateX(20px);
+}
+
+.ep-priv-nota {
+    margin: 4px 0 0;
+    font-size: 0.8rem;
+    color: #94A3B8;
+    line-height: 1.45;
+}

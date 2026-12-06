@@ -26,6 +26,20 @@ $nuevaPassword = $_POST['nueva_password'] ?? '';
 $repetirPassword = $_POST['repetir_password'] ?? '';
 $eliminarAvatar = isset($_POST['eliminar_avatar']);
 
+$mostrarComunidadesPerfil = isset($_POST['mostrar_comunidades_perfil']) ? 1 : 0;
+$mostrarInsigniasPerfil = isset($_POST['mostrar_insignias_perfil']) ? 1 : 0;
+
+$ocultasRaw = $_POST['comunidades_ocultas'] ?? [];
+$idsOcultas = [];
+if (is_array($ocultasRaw)) {
+    foreach ($ocultasRaw as $idRaw) {
+        $idInt = (int)$idRaw;
+        if ($idInt > 0) {
+            $idsOcultas[$idInt] = true;
+        }
+    }
+}
+
 if ($nuevoUsuario === '' || mb_strlen($nuevoUsuario, 'UTF-8') < 3) {
     header('Location: ' . $rutaErrorBase . $sepError . 'error=usuario_invalido');
     exit;
@@ -122,33 +136,68 @@ if ($quiereCambiarPassword) {
     $nuevoHashPassword = password_hash($nuevaPassword, PASSWORD_DEFAULT);
 }
 
-if ($nuevoHashPassword !== null) {
-    $stmtUpdate = $pdo->prepare("
-        UPDATE usuarios
-        SET usuario = :u, correo = :c, avatar = :a, bio = :b, password = :p
-        WHERE id = :uid
+$pdo->beginTransaction();
+try {
+    if ($nuevoHashPassword !== null) {
+        $stmtUpdate = $pdo->prepare("
+            UPDATE usuarios
+            SET usuario = :u, correo = :c, avatar = :a, bio = :b, password = :p,
+                mostrar_comunidades_perfil = :mc, mostrar_insignias_perfil = :mi
+            WHERE id = :uid
+        ");
+        $stmtUpdate->execute([
+            'u'   => $nuevoUsuario,
+            'c'   => $nuevoCorreo,
+            'a'   => $avatarFinal,
+            'b'   => $bioFinal,
+            'p'   => $nuevoHashPassword,
+            'mc'  => $mostrarComunidadesPerfil,
+            'mi'  => $mostrarInsigniasPerfil,
+            'uid' => $uid
+        ]);
+    } else {
+        $stmtUpdate = $pdo->prepare("
+            UPDATE usuarios
+            SET usuario = :u, correo = :c, avatar = :a, bio = :b,
+                mostrar_comunidades_perfil = :mc, mostrar_insignias_perfil = :mi
+            WHERE id = :uid
+        ");
+        $stmtUpdate->execute([
+            'u'   => $nuevoUsuario,
+            'c'   => $nuevoCorreo,
+            'a'   => $avatarFinal,
+            'b'   => $bioFinal,
+            'mc'  => $mostrarComunidadesPerfil,
+            'mi'  => $mostrarInsigniasPerfil,
+            'uid' => $uid
+        ]);
+    }
+
+    // Actualizar visibilidad individual de cada membresía del usuario
+    $stmtMisComs = $pdo->prepare("SELECT comunidad_id FROM comunidad_miembros WHERE usuario_id = :uid");
+    $stmtMisComs->execute(['uid' => $uid]);
+    $misComIds = $stmtMisComs->fetchAll(PDO::FETCH_COLUMN);
+
+    $stmtVis = $pdo->prepare("
+        UPDATE comunidad_miembros
+        SET visible_en_perfil = :vis
+        WHERE comunidad_id = :cid AND usuario_id = :uid
     ");
-    $stmtUpdate->execute([
-        'u'   => $nuevoUsuario,
-        'c'   => $nuevoCorreo,
-        'a'   => $avatarFinal,
-        'b'   => $bioFinal,
-        'p'   => $nuevoHashPassword,
-        'uid' => $uid
-    ]);
-} else {
-    $stmtUpdate = $pdo->prepare("
-        UPDATE usuarios
-        SET usuario = :u, correo = :c, avatar = :a, bio = :b
-        WHERE id = :uid
-    ");
-    $stmtUpdate->execute([
-        'u'   => $nuevoUsuario,
-        'c'   => $nuevoCorreo,
-        'a'   => $avatarFinal,
-        'b'   => $bioFinal,
-        'uid' => $uid
-    ]);
+    foreach ($misComIds as $cidItem) {
+        $cidInt = (int)$cidItem;
+        $visible = isset($idsOcultas[$cidInt]) ? 0 : 1;
+        $stmtVis->execute([
+            'vis' => $visible,
+            'cid' => $cidInt,
+            'uid' => $uid
+        ]);
+    }
+
+    $pdo->commit();
+} catch (Throwable $e) {
+    $pdo->rollBack();
+    header('Location: ' . $rutaErrorBase . $sepError . 'error=general');
+    exit;
 }
 
 $_SESSION['usuario_activo']['usuario'] = $nuevoUsuario;

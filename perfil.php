@@ -46,6 +46,26 @@ $stmtComments = $pdo->prepare("
 $stmtComments->execute(['uid' => $uid]);
 $misComentarios = $stmtComments->fetchAll();
 
+// Comunidades del usuario (creador siempre primero)
+$comunidadesPerfilTodas = [];
+$comunidadesSidebar = [];
+try {
+    $stmtComPerfil = $pdo->prepare("
+        SELECT c.id, c.slug, c.nombre, c.icono, c.icono_color, cm.rol, cm.visible_en_perfil,
+               (SELECT COUNT(*) FROM comunidad_miembros cm2 WHERE cm2.comunidad_id = c.id AND cm2.expulsado = 0) AS total_miembros
+        FROM comunidad_miembros cm
+        INNER JOIN comunidades c ON cm.comunidad_id = c.id
+        WHERE cm.usuario_id = :uid AND cm.expulsado = 0
+        ORDER BY (cm.rol = 'creador') DESC, total_miembros DESC, c.nombre ASC
+    ");
+    $stmtComPerfil->execute(['uid' => $uid]);
+    $comunidadesPerfilTodas = $stmtComPerfil->fetchAll();
+    $comunidadesSidebar = array_slice($comunidadesPerfilTodas, 0, 4);
+} catch (Throwable $e) {
+    $comunidadesPerfilTodas = [];
+    $comunidadesSidebar = [];
+}
+
 $totalPublicaciones = count($misPublicaciones);
 $totalComentarios = count($misComentarios);
 $totalLikes = array_sum(array_column($misPublicaciones, 'total_votos'));
@@ -330,6 +350,59 @@ $urlPerfilPublico = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'h
                             <?php endif; ?>
                         </div>
                     <?php endif; ?>
+                </div>
+
+                <!-- Comunidades -->
+                <div class="perfil-side-card">
+                    <div class="perfil-side-cabecera-flex">
+                        <h2 class="perfil-side-titulo">Comunidades</h2>
+                        <span class="perfil-side-contador"><?= count($comunidadesPerfilTodas) ?> foros</span>
+                    </div>
+
+                    <?php if (empty($comunidadesSidebar)): ?>
+                        <p class="perfil-side-vacio">Aún no te has unido a ninguna comunidad.</p>
+                    <?php else: ?>
+                        <div class="perfil-comunidades-lista">
+                            <?php foreach ($comunidadesSidebar as $com): ?>
+                                <?php
+                                    $esCreadorForo = ($com['rol'] === 'creador');
+                                    $estaOculta = isset($com['visible_en_perfil']) && (int)$com['visible_en_perfil'] === 0;
+                                    $siglasForo = mb_strtoupper(mb_substr($com['icono'] ?: $com['nombre'], 0, 2, 'UTF-8'), 'UTF-8');
+                                    $colorForo = $com['icono_color'] ?: '#8B5CF6';
+                                ?>
+                                <a href="foro.php?f=<?= urlencode($com['slug']) ?>" class="perfil-com-fila <?= $esCreadorForo ? 'es-creador' : '' ?> <?= $estaOculta ? 'es-oculta' : '' ?>">
+                                    <div class="perfil-com-icono <?= $estaOculta ? 'oculta' : '' ?>" style="<?= $estaOculta ? '' : 'background-color:' . htmlspecialchars($colorForo) . ';' ?>">
+                                        <?php if ($estaOculta): ?>
+                                            &#128274;
+                                        <?php else: ?>
+                                            <?= htmlspecialchars($siglasForo) ?>
+                                        <?php endif; ?>
+                                    </div>
+
+                                    <div class="perfil-com-info">
+                                        <div class="perfil-com-nombre"><?= htmlspecialchars($com['nombre']) ?></div>
+                                        <?php if ($estaOculta): ?>
+                                            <div class="perfil-com-sub">Oculta &middot; solo tú la ves</div>
+                                        <?php else: ?>
+                                            <div class="perfil-com-sub">
+                                                f/<?= htmlspecialchars($com['slug']) ?> &middot; <?= number_format((int)$com['total_miembros'], 0, ',', '.') ?> miembros
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+
+                                    <?php if ($esCreadorForo): ?>
+                                        <span class="perfil-com-rol creador">&#9733; Creador</span>
+                                    <?php elseif ($com['rol'] === 'moderador'): ?>
+                                        <span class="perfil-com-rol moderador">Moderador</span>
+                                    <?php else: ?>
+                                        <span class="perfil-com-rol miembro">Miembro</span>
+                                    <?php endif; ?>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+
+                    <a href="foros.php?filtro=Mis+comunidades" class="perfil-btn-comunidades-all">Ver todas mis comunidades</a>
                 </div>
 
                 <div class="perfil-side-card">
