@@ -2,21 +2,67 @@
 session_start();
 require_once 'api/config/db.php';
 
-$usuarioActivo = $_SESSION['usuario_activo'] ?? null;
-$usuarioIdActivo = $usuarioActivo['id'] ?? null;
+$uidActual = isset($_SESSION['usuario_activo']['id']) ? (int)$_SESSION['usuario_activo']['id'] : 0;
+$filtro = $_GET['filtro'] ?? 'Todas';
+$filtrosValidos = ['Todas', 'Juegos', 'Foros', 'Con vídeo', 'Con fotos'];
+if (!in_array($filtro, $filtrosValidos, true)) {
+    $filtro = 'Todas';
+}
 
-$stmtPosts = $pdo->prepare("
-    SELECT p.id, p.titulo, p.contenido, p.fecha, u.usuario AS autor, j.titulo AS juego_nombre,
+$where = ["p.estado_moderacion = 'aprobada'"];
+if ($filtro === 'Juegos') {
+    $where[] = "p.comunidad_id IS NULL";
+} elseif ($filtro === 'Foros') {
+    $where[] = "p.comunidad_id IS NOT NULL";
+} elseif ($filtro === 'Con vídeo') {
+    $where[] = "EXISTS (SELECT 1 FROM publicacion_media pmv WHERE pmv.publicacion_id = p.id AND pmv.tipo = 'video')";
+} elseif ($filtro === 'Con fotos') {
+    $where[] = "EXISTS (SELECT 1 FROM publicacion_media pmf WHERE pmf.publicacion_id = p.id AND pmf.tipo = 'imagen')";
+}
+
+$sql = "
+    SELECT p.id, p.titulo, p.contenido, p.fecha, p.tipo_contenido, p.etiqueta_foro, p.spoiler, p.fijada,
+           u.usuario AS autor_nombre,
+           j.titulo AS juego_nombre,
+           c.slug AS foro_slug, c.nombre AS foro_nombre, c.icono AS foro_icono, c.icono_color AS foro_color,
            COALESCE((SELECT SUM(v.tipo) FROM votos v WHERE v.publicacion_id = p.id), 0) AS total_votos,
-           (SELECT COUNT(*) FROM comentarios c WHERE c.publicacion_id = p.id) AS total_comentarios,
-           (SELECT v2.tipo FROM votos v2 WHERE v2.publicacion_id = p.id AND v2.usuario_id = :uid LIMIT 1) AS voto_usuario
+           (SELECT COUNT(*) FROM comentarios com WHERE com.publicacion_id = p.id) AS total_comentarios
     FROM publicaciones p
     INNER JOIN usuarios u ON p.usuario_id = u.id
-    INNER JOIN juegos j ON p.juego_id = j.id
-    ORDER BY p.fecha DESC, p.id DESC
-");
-$stmtPosts->execute(['uid' => $usuarioIdActivo]);
-$publicaciones = $stmtPosts->fetchAll();
+    LEFT JOIN juegos j ON p.juego_id = j.id
+    LEFT JOIN comunidades c ON p.comunidad_id = c.id
+    WHERE " . implode(" AND ", $where) . "
+    ORDER BY p.fijada DESC, p.fecha DESC, p.id DESC
+";
+$stmt = $pdo->query($sql);
+$posts = $stmt->fetchAll();
+
+// Agrupar media por publicación
+$mediaPorPost = [];
+if (!empty($posts)) {
+    $idsPosts = array_column($posts, 'id');
+    $ph = implode(',', array_fill(0, count($idsPosts), '?'));
+    $stmtM = $pdo->prepare("SELECT * FROM publicacion_media WHERE publicacion_id IN ($ph) ORDER BY orden ASC, id ASC");
+    $stmtM->execute($idsPosts);
+    foreach ($stmtM->fetchAll() as $m) {
+        $mediaPorPost[(int)$m['publicacion_id']][] = $m;
+    }
+}
+
+function formatearDuracion(?int $seg): string {
+    $s = max(1, (int)($seg ?? 42));
+    return sprintf('%d:%02d', floor($s / 60), $s % 60);
+}
+
+function tiempoRelativoFeed(string $fechaSql): string {
+    $ts = strtotime($fechaSql);
+    if (!$ts) return '';
+    $diff = max(0, time() - $ts);
+    if ($diff < 60) return 'hace unos segundos';
+    if ($diff < 3600) return 'hace ' . floor($diff / 60) . ' min';
+    if ($diff < 86400) return 'hace ' . floor($diff / 3600) . ' h';
+    return 'hace ' . floor($diff / 86400) . ' días';
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -25,49 +71,128 @@ $publicaciones = $stmtPosts->fetchAll();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Publicaciones - ForoXogo</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/publicaciones.css">
 </head>
 <body>
     <?php include 'includes/header.php'; ?>
 
-    <main class="container" style="max-width: 1100px; margin: 0 auto; padding: 30px 20px;">
-        <h1 style="font-size: 1.8rem; margin: 0 0 24px 0;">💬 Todas las Publicaciones</h1>
+    <main class="pub-feed-main">
+        <div class="pub-feed-top">
+            <div>
+                <h1 class="pub-feed-titulo">Publicaciones</h1>
+                <p class="pub-feed-subtitulo">Lo último de los juegos y de los foros.</p>
+            </div>
+            <a href="<?= $uidActual > 0 ? 'crear-publicacion.php' : 'login.php' ?>" class="pub-btn-crear">+ Crear publicación</a>
+        </div>
 
-        <div class="posts-list" id="publicaciones-container" style="display: flex; flex-direction: column; gap: 16px;">
-            <?php foreach ($publicaciones as $post): ?>
-                <?php
-                    $votoUsuario = isset($post['voto_usuario']) ? (int)$post['voto_usuario'] : 0;
-                    $styleUp = $votoUsuario === 1 ? 'background-color: #8B5CF6; color: white; border-color: #8B5CF6;' : 'background-color: #0F111A; color: #E2E8F0; border-color: #2D3348;';
-                    $styleDown = $votoUsuario === -1 ? 'background-color: #ef4444; color: white; border-color: #ef4444;' : 'background-color: #0F111A; color: #E2E8F0; border-color: #2D3348;';
-                ?>
-                <article class="post" style="background-color: #1A1D2B; border: 1px solid #2D3348; border-radius: 10px; padding: 18px; display: flex; gap: 16px;">
-                    <div class="post-votes" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 44px;">
-                        <button class="btn-upvote" data-id="<?= (int)$post['id'] ?>" data-tipo="1" style="border: 1px solid; border-radius: 6px; padding: 4px 8px; cursor: pointer; <?= $styleUp ?>">▲</button>
-                        <span class="vote-count" style="font-weight: 700;"><?= (int)$post['total_votos'] ?></span>
-                        <button class="btn-downvote" data-id="<?= (int)$post['id'] ?>" data-tipo="-1" style="border: 1px solid; border-radius: 6px; padding: 4px 8px; cursor: pointer; <?= $styleDown ?>">▼</button>
-                    </div>
-                    <div class="post-content" style="flex: 1;">
-                        <div class="post-meta" style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #94A3B8; margin-bottom: 8px; flex-wrap: wrap;">
-                            <span style="background-color: rgba(139, 92, 246, 0.15); color: #8B5CF6; border: 1px solid rgba(139, 92, 246, 0.4); padding: 2px 8px; border-radius: 6px; font-weight: 600;"><?= htmlspecialchars($post['juego_nombre']) ?></span>
-                            <span>Publicado por <a href="ver-perfil.php?usuario=<?= urlencode($post['autor']) ?>" style="color: #06B6D4; text-decoration: none; font-weight: 600;"><?= htmlspecialchars($post['autor']) ?></a></span>
-                            <span>• <?= tiempoRelativo($post['fecha']) ?></span>
-                            <?php if ($usuarioActivo && $usuarioActivo['usuario'] === $post['autor']): ?>
-                                <a href="api/publicaciones/eliminar.php?id=<?= (int)$post['id'] ?>" style="color: #ef4444; text-decoration: none; margin-left: auto; font-weight: 600;">🗑️ Eliminar</a>
-                            <?php endif; ?>
-                        </div>
-                        <h3 style="margin: 0 0 8px 0;"><a href="publicacion.php?id=<?= (int)$post['id'] ?>" style="color: #E2E8F0; text-decoration: none;"><?= htmlspecialchars($post['titulo']) ?></a></h3>
-                        <p style="color: #CBD5E1; margin: 0 0 12px 0;"><?= nl2br(htmlspecialchars($post['contenido'])) ?></p>
-                        <a href="publicacion.php?id=<?= (int)$post['id'] ?>" style="color: #94A3B8; text-decoration: none; font-size: 0.85rem;">💬 Comentarios (<?= (int)$post['total_comentarios'] ?>)</a>
-                    </div>
-                </article>
+        <div class="pub-filtros-fila">
+            <?php foreach ($filtrosValidos as $fItem): ?>
+                <a href="publicaciones.php?filtro=<?= urlencode($fItem) ?>" class="pub-filtro-pill <?= $filtro === $fItem ? 'active' : '' ?>">
+                    <?= htmlspecialchars($fItem) ?>
+                </a>
             <?php endforeach; ?>
         </div>
 
-        <p id="no-posts-msg" style="display: none; color: #94A3B8; text-align: center; padding: 30px;">
-            No se encontraron publicaciones que coincidan con tu búsqueda.
-        </p>
+        <div class="pub-feed-lista">
+            <?php if (empty($posts)): ?>
+                <p class="pub-feed-vacio">No hay publicaciones con este filtro.</p>
+            <?php else: ?>
+                <?php foreach ($posts as $p): ?>
+                    <?php
+                        $pid = (int)$p['id'];
+                        $esForo = !empty($p['foro_slug']);
+                        $fijada = !empty($p['fijada']);
+                        $medias = $mediaPorPost[$pid] ?? [];
+                        $fotos = array_values(array_filter($medias, fn($x) => $x['tipo'] === 'imagen'));
+                        $videos = array_values(array_filter($medias, fn($x) => $x['tipo'] === 'video'));
+                        $siglasForo = $esForo ? mb_strtoupper(mb_substr($p['foro_icono'] ?: $p['foro_nombre'], 0, 2, 'UTF-8'), 'UTF-8') : '';
+                    ?>
+                    <article class="pub-card <?= ($esForo && $fijada) ? 'es-fijada' : '' ?>">
+                        <div class="pub-card-votos">
+                            <span class="pub-votos-num"><?= (int)$p['total_votos'] ?></span>
+                            <span class="pub-votos-lbl">votos</span>
+                        </div>
+
+                        <div class="pub-card-cuerpo">
+                            <div class="pub-card-meta">
+                                <?php if ($esForo): ?>
+                                    <span class="pub-foro-badge-ico" style="background-color: <?= htmlspecialchars($p['foro_color'] ?: '#8B5CF6') ?>;">
+                                        <?= htmlspecialchars($siglasForo) ?>
+                                    </span>
+                                    <a href="foro.php?f=<?= urlencode($p['foro_slug']) ?>" class="pub-foro-slug">
+                                        f/<?= htmlspecialchars($p['foro_slug']) ?>
+                                    </a>
+                                    <span class="pub-tag-foro">Foro</span>
+                                    <?php if (!empty($p['etiqueta_foro'])): ?>
+                                        <span class="pub-tag-etiqueta-foro"><?= htmlspecialchars($p['etiqueta_foro']) ?></span>
+                                    <?php endif; ?>
+                                    <?php if ($fijada): ?>
+                                        <span class="pub-tag-fijada">Fijada</span>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    <span class="pub-tag-juego"><?= htmlspecialchars($p['juego_nombre'] ?? 'Juego') ?></span>
+                                    <?php if (!empty($p['tipo_contenido'])): ?>
+                                        <span class="pub-tipo-sub"><?= htmlspecialchars($p['tipo_contenido']) ?></span>
+                                    <?php endif; ?>
+                                <?php endif; ?>
+
+                                <span class="pub-autor-fecha">
+                                    <a href="ver-perfil.php?usuario=<?= urlencode($p['autor_nombre']) ?>"><?= htmlspecialchars($p['autor_nombre']) ?></a>
+                                    &middot; <?= htmlspecialchars(tiempoRelativoFeed($p['fecha'])) ?>
+                                </span>
+                            </div>
+
+                            <h2 class="pub-card-titulo">
+                                <a href="publicacion.php?id=<?= $pid ?>"><?= htmlspecialchars($p['titulo']) ?></a>
+                            </h2>
+
+                            <p class="pub-card-extracto">
+                                <?= htmlspecialchars(mb_strimwidth(strip_tags($p['contenido']), 0, 180, '...')) ?>
+                            </p>
+
+                            <!-- Multimedia: mosaico de fotos o vídeo -->
+                            <?php if (!empty($videos)): ?>
+                                <?php $vidPrincipal = $videos[0]; ?>
+                                <a href="publicacion.php?id=<?= $pid ?>" class="pub-media-video-box">
+                                    <span class="pub-video-play-btn">&#9654;</span>
+                                    <span class="pub-video-duracion"><?= htmlspecialchars(formatearDuracion($vidPrincipal['duracion_seg'])) ?></span>
+                                </a>
+                            <?php elseif (!empty($fotos)): ?>
+                                <?php $totalFotos = count($fotos); ?>
+                                <a href="publicacion.php?id=<?= $pid ?>" class="pub-mosaico-fotos">
+                                    <div class="pub-mosaico-principal">
+                                        <img src="<?= htmlspecialchars($fotos[0]['ruta']) ?>" alt="Imagen 1" class="pub-mosaico-img">
+                                    </div>
+                                    <div class="pub-mosaico-lateral">
+                                        <?php if ($totalFotos >= 2): ?>
+                                            <div class="pub-mosaico-secundaria">
+                                                <img src="<?= htmlspecialchars($fotos[1]['ruta']) ?>" alt="Imagen 2" class="pub-mosaico-img">
+                                            </div>
+                                        <?php endif; ?>
+                                        <?php if ($totalFotos >= 3): ?>
+                                            <div class="pub-mosaico-extra">
+                                                +<?= $totalFotos - 2 ?>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+                                </a>
+                            <?php endif; ?>
+
+                            <div class="pub-card-pie">
+                                <a href="publicacion.php?id=<?= $pid ?>"><?= (int)$p['total_comentarios'] ?> comentarios</a>
+                                <?php if (!empty($videos)): ?>
+                                    <span>&middot; Video</span>
+                                <?php elseif (!empty($fotos)): ?>
+                                    <span>&middot; <?= count($fotos) ?> fotos</span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </div>
     </main>
 
     <?php include 'includes/footer.php'; ?>
-    <script src="js/main.js"></script>
 </body>
 </html>

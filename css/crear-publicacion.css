@@ -1,0 +1,550 @@
+
+.cp-main {
+    flex: 1;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 28px 20px 56px;
+}
+
+.cp-cabecera {
+    margin-bottom: 18px;
+}
+
+.cp-titulo {
+    margin: 0;
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: #E2E8F0;
+    letter-spacing: -0.02em;
+}
+
+.cp-subtitulo {
+    margin: 6px 0 0;
+    font-size: 0.94rem;
+    color: #94A3B8;
+}
+
+.cp-alerta-error {
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+/* Selector superior: Publicación de un juego / Publicación en un foro */
+.cp-modo-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 12px;
+    background: #131622;
+    border: 1px solid #282E42;
+    margin-bottom: 22px;
+}
+
+.cp-modo-btn {
+    padding: 9px 16px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #CBD5E1;
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cp-modo-btn:hover:not(:disabled):not(.active) {
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.cp-modo-btn.active {
+    background: #8B5CF6;
+    color: #FFFFFF;
+    border-color: #9F7AEA;
+    box-shadow: 0 4px 14px rgba(139, 92, 246, 0.28);
+}
+
+.cp-modo-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Layout de 2 columnas */
+.cp-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 315px;
+    gap: 20px;
+    align-items: start;
+}
+
+.cp-form-card,
+.cp-side-card {
+    background: #181B28;
+    border: 1px solid #282E42;
+    border-radius: 14px;
+    padding: 22px;
+}
+
+.cp-campo {
+    margin-bottom: 18px;
+}
+
+.cp-campo label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #E2E8F0;
+}
+
+.cp-select,
+.cp-campo input[type="text"],
+.cp-campo textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 10px;
+    background: #111420;
+    border: 1px solid #2A3046;
+    color: #E2E8F0;
+    font-family: inherit;
+    font-size: 0.9rem;
+    padding: 10px 13px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cp-select:focus,
+.cp-campo input[type="text"]:focus,
+.cp-campo textarea:focus {
+    outline: none;
+    border-color: #8B5CF6;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.16);
+}
+
+.cp-campo textarea {
+    resize: vertical;
+    min-height: 130px;
+    line-height: 1.5;
+}
+
+.cp-foro-select-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cp-foro-mini-icono,
+.cp-side-foro-icono {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: #8B5CF6;
+    color: #FFFFFF;
+    font-weight: 800;
+    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cp-ayuda {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.79rem;
+    color: #94A3B8;
+}
+
+/* Etiquetas / Pills */
+.cp-pills-fila {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cp-pill {
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: #111420;
+    border: 1px solid #2A3046;
+    color: #CBD5E1;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.cp-pill:hover:not(.active) {
+    border-color: #475569;
+    color: #FFFFFF;
+}
+
+.cp-pill.active {
+    background: #8B5CF6;
+    border-color: #9F7AEA;
+    color: #FFFFFF;
+}
+
+/* Aviso amarillo de revisión previa */
+.cp-aviso-moderacion {
+    margin-bottom: 18px;
+    padding: 12px 15px;
+    border-radius: 10px;
+    background: rgba(180, 120, 12, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #FCD34D;
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.cp-contador-fila {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 5px;
+    font-size: 0.77rem;
+    color: #94A3B8;
+}
+
+/* Zona de arrastre y selección de fotos/vídeos */
+.cp-dropzone {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 16px 18px;
+    border-radius: 12px;
+    border: 1px dashed #353D58;
+    background: #111420;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.cp-dropzone.dragover {
+    border-color: #8B5CF6;
+    background: rgba(139, 92, 246, 0.1);
+}
+
+.cp-dropzone-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: rgba(139, 92, 246, 0.14);
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    color: #A78BFA;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.cp-dropzone-info {
+    flex: 1;
+    min-width: 170px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.cp-dropzone-info strong {
+    font-size: 0.88rem;
+    color: #E2E8F0;
+}
+
+.cp-dropzone-info span {
+    font-size: 0.78rem;
+    color: #94A3B8;
+}
+
+.cp-btn-browse {
+    padding: 6px 12px;
+    border-radius: 7px;
+    background: #23283B;
+    border: 1px solid #3A425E;
+    color: #E2E8F0;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cp-btn-browse:hover {
+    background: #2D334B;
+}
+
+.cp-files-status {
+    font-size: 0.79rem;
+    color: #94A3B8;
+}
+
+/* Miniaturas debajo de la zona de subida */
+.cp-miniaturas-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.cp-miniatura-card {
+    position: relative;
+    background: #111420;
+    border: 1px solid #282E42;
+    border-radius: 10px;
+    padding: 12px 10px;
+    text-align: center;
+    min-height: 78px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.cp-miniatura-quitar {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid #3A425E;
+    background: #1C2032;
+    color: #E2E8F0;
+    font-size: 0.82rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cp-miniatura-quitar:hover {
+    background: #EF4444;
+    border-color: #EF4444;
+    color: #FFFFFF;
+}
+
+.cp-miniatura-icono {
+    font-size: 1.15rem;
+    color: #94A3B8;
+    margin-bottom: 5px;
+}
+
+.cp-miniatura-nombre {
+    max-width: 100%;
+    font-size: 0.74rem;
+    color: #CBD5E1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cp-miniatura-mas {
+    background: #111420;
+    border: 1px dashed #353D58;
+    border-radius: 10px;
+    color: #94A3B8;
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    min-height: 78px;
+}
+
+.cp-miniatura-mas:hover {
+    border-color: #8B5CF6;
+    color: #E2E8F0;
+}
+
+.cp-miniatura-mas span {
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
+.cp-miniatura-mas small {
+    font-size: 0.74rem;
+}
+
+/* Checkboxes de spoiler y comentarios */
+.cp-checks-grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.cp-check-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.88rem;
+    color: #CBD5E1;
+    cursor: pointer;
+}
+
+.cp-check-item input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #8B5CF6;
+    cursor: pointer;
+}
+
+/* Botones inferiores */
+.cp-pie-acciones {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding-top: 16px;
+    border-top: 1px solid #23283B;
+}
+
+.cp-btn-cancelar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 9px;
+    background: #1E2336;
+    border: 1px solid #2F364F;
+    color: #CBD5E1;
+    text-decoration: none;
+    font-size: 0.86rem;
+    font-weight: 700;
+}
+
+.cp-btn-cancelar:hover {
+    color: #FFFFFF;
+    background: #272D44;
+}
+
+.cp-btn-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 9px;
+    border: none;
+    background: #8B5CF6;
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.cp-btn-submit:hover {
+    background: #7C3AED;
+}
+
+/* Barra lateral */
+.cp-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.cp-side-titulo {
+    margin: 0 0 12px;
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: #E2E8F0;
+}
+
+.cp-consejos-lista,
+.cp-normas-lista {
+    margin: 0;
+    padding-left: 18px;
+    color: #CBD5E1;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cp-normas-lista li::marker {
+    color: #22D3EE;
+    font-weight: 700;
+}
+
+.cp-side-foro-cab {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #23283B;
+}
+
+.cp-side-foro-nombre {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: #E2E8F0;
+}
+
+.cp-side-foro-miembros {
+    font-size: 0.78rem;
+    color: #94A3B8;
+}
+
+.cp-side-sub-etiqueta {
+    font-size: 0.78rem;
+    color: #94A3B8;
+    margin-bottom: 10px;
+}
+
+.cp-autor-preview {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cp-autor-avatar-img {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.cp-autor-avatar-ini {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #7C3AED;
+    color: #FFFFFF;
+    font-weight: 800;
+    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cp-autor-nombre {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #E2E8F0;
+}
+
+@media (max-width: 900px) {
+    .cp-layout {
+        grid-template-columns: 1fr;
+    }
+    .cp-miniaturas-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

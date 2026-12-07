@@ -1,0 +1,558 @@
+.pd-main {
+    flex: 1;
+    width: 100%;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 26px 20px 56px;
+}
+
+.pd-alerta {
+    padding: 11px 15px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    background: rgba(139, 92, 246, 0.16);
+    border: 1px solid rgba(139, 92, 246, 0.5);
+    color: #E2E8F0;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.pd-alerta.error {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+}
+
+.pd-volver {
+    display: inline-block;
+    color: #94A3B8;
+    text-decoration: none;
+    font-size: 0.85rem;
+    margin-bottom: 14px;
+}
+
+.pd-volver:hover {
+    color: #E2E8F0;
+}
+
+.pd-card,
+.pd-comentarios-card {
+    background: #181B28;
+    border: 1px solid #282E42;
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 18px;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.pd-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    font-size: 0.82rem;
+}
+
+.pd-foro-ico {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    color: #FFFFFF;
+    font-size: 0.7rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pd-foro-link {
+    color: #E2E8F0;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.pd-tag-foro {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(139, 92, 246, 0.22);
+    border: 1px solid rgba(167, 139, 250, 0.55);
+    color: #DDD6FE;
+    font-weight: 700;
+    font-size: 0.73rem;
+}
+
+.pd-tag-etiqueta {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(180, 120, 12, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #FCD34D;
+    font-weight: 700;
+    font-size: 0.73rem;
+}
+
+.pd-tag-juego {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(8, 145, 178, 0.16);
+    border: 1px solid rgba(34, 211, 238, 0.42);
+    color: #22D3EE;
+    font-weight: 700;
+    font-size: 0.73rem;
+}
+
+.pd-autor-meta {
+    color: #94A3B8;
+}
+
+.pd-titulo {
+    margin: 0 0 10px;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #E2E8F0;
+    line-height: 1.25;
+}
+
+.pd-contenido {
+    margin: 0 0 18px;
+    font-size: 0.94rem;
+    line-height: 1.6;
+    color: #CBD5E1;
+}
+
+/* Reproductor de vídeo grande con barra de progreso */
+.pd-video-player {
+    position: relative;
+    height: 330px;
+    border-radius: 12px;
+    background: #0D1019;
+    border: 1px solid #282E42;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+}
+
+.pd-video-play-central {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: none;
+    background: #8B5CF6;
+    color: #FFFFFF;
+    font-size: 1.2rem;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(139, 92, 246, 0.38);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pd-video-play-central:hover {
+    background: #7C3AED;
+}
+
+.pd-video-barra-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 2;
+}
+
+.pd-video-range {
+    flex: 1;
+    height: 5px;
+    accent-color: #8B5CF6;
+    cursor: pointer;
+}
+
+.pd-video-tiempos {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #CBD5E1;
+    white-space: nowrap;
+}
+
+/* Visor principal de foto acotado a la tarjeta */
+.pd-foto-visor {
+    width: 100%;
+    max-width: 100%;
+    height: 380px;
+    border-radius: 12px;
+    background: #0D1019;
+    border: 1px solid #282E42;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.pd-foto-img-principal,
+.pd-foto-visor img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+}
+
+/* Tira de miniaturas de fotos */
+.pd-fotos-tira-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.pd-fotos-tira {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pd-foto-thumb {
+    width: 84px;
+    height: 68px;
+    padding: 4px;
+    border-radius: 9px;
+    background: #1E2336;
+    border: 1px solid #2D344C;
+    color: #CBD5E1;
+    font-family: inherit;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.pd-foto-thumb.active {
+    border-color: #8B5CF6;
+    background: rgba(139, 92, 246, 0.16);
+    color: #FFFFFF;
+}
+
+.pd-foto-thumb-img {
+    width: 100%;
+    height: 42px;
+    max-width: 100%;
+    object-fit: cover;
+    border-radius: 5px;
+    display: block;
+}
+
+.pd-foto-thumb small {
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.pd-media-resumen {
+    font-size: 0.82rem;
+    color: #94A3B8;
+}
+
+/* Barra de acciones: votos, comentarios, compartir y reportar */
+.pd-acciones-barra {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 14px;
+    border-top: 1px solid #23283B;
+}
+
+.pd-acciones-izq {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pd-btn-accion {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: #1E2336;
+    border: 1px solid #2F364F;
+    color: #E2E8F0;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pd-btn-accion:hover {
+    background: #272D44;
+}
+
+.pd-btn-reportar {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.42);
+    color: #F87171;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pd-btn-reportar:hover {
+    background: rgba(239, 68, 68, 0.22);
+}
+
+/* Sección de comentarios */
+.pd-comentarios-titulo {
+    margin: 0 0 14px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #E2E8F0;
+}
+
+.pd-form-comentario textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 10px;
+    background: #111420;
+    border: 1px solid #2A3046;
+    color: #E2E8F0;
+    padding: 11px 13px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    resize: vertical;
+}
+
+.pd-form-comentario textarea:focus {
+    outline: none;
+    border-color: #8B5CF6;
+}
+
+.pd-adjunto-preview {
+    margin-top: 8px;
+    font-size: 0.8rem;
+    color: #22D3EE;
+}
+
+.pd-comentario-controles {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.pd-btn-adjuntar {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: #1E2336;
+    border: 1px solid #2F364F;
+    color: #CBD5E1;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pd-btn-adjuntar:hover {
+    color: #FFFFFF;
+    background: #272D44;
+}
+
+.pd-btn-comentar {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 9px;
+    border: none;
+    background: #8B5CF6;
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pd-btn-comentar:hover {
+    background: #7C3AED;
+}
+
+.pd-comentarios-bloqueados,
+.pd-sin-comentarios {
+    color: #94A3B8;
+    font-size: 0.88rem;
+    margin: 8px 0 0;
+}
+
+.pd-lista-comentarios {
+    margin-top: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pd-comentario-item {
+    display: flex;
+    gap: 11px;
+    padding-top: 14px;
+    border-top: 1px solid #23283B;
+}
+
+.pd-com-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #0E7490;
+    color: #FFFFFF;
+    font-size: 0.76rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pd-com-cuerpo {
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.pd-com-cab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+}
+
+.pd-com-cab strong {
+    color: #E2E8F0;
+}
+
+.pd-com-cab span {
+    color: #94A3B8;
+}
+
+.pd-com-texto {
+    margin: 4px 0 0;
+    font-size: 0.89rem;
+    line-height: 1.48;
+    color: #CBD5E1;
+}
+
+.pd-com-media-box {
+    margin-top: 8px;
+    width: 100%;
+    max-width: 340px;
+    max-height: 240px;
+    border-radius: 10px;
+    border: 1px solid #282E42;
+    background: #111420;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.pd-com-img,
+.pd-com-media-box img {
+    max-width: 100%;
+    max-height: 240px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+}
+
+.pd-com-adjunto-tag {
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: #94A3B8;
+}
+
+#fotoVisorPrincipal,
+.pd-com-img {
+    cursor: zoom-in;
+}
+
+.pd-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(7, 9, 15, 0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    box-sizing: border-box;
+}
+
+.pd-lightbox-img {
+    max-width: 92vw;
+    max-height: 88vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 12px;
+    border: 1px solid #2D344C;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    cursor: zoom-out;
+}
+
+.pd-lightbox-cerrar {
+    position: fixed;
+    top: 18px;
+    right: 22px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid #2F364F;
+    background: #181B28;
+    color: #E2E8F0;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pd-lightbox-cerrar:hover {
+    background: #8B5CF6;
+    border-color: #9F7AEA;
+    color: #FFFFFF;
+}

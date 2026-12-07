@@ -4,7 +4,7 @@ header('Content-Type: application/json; charset=utf-8');
 require_once '../config/db.php';
 
 if (!isset($_SESSION['usuario_activo']['id'])) {
-    echo json_encode(['ok' => false, 'error' => 'Debes iniciar sesión.']);
+    echo json_encode(['ok' => false, 'error' => 'Debes iniciar sesión.', 'mensaje' => 'Debes iniciar sesión para reportar.']);
     exit;
 }
 
@@ -14,7 +14,76 @@ $cid = (int)($input['comunidad_id'] ?? 0);
 $accion = $input['accion'] ?? '';
 $targetId = (int)($input['target_id'] ?? 0);
 
-if ($cid <= 0 || $accion === '') {
+if ($accion === '') {
+    echo json_encode(['ok' => false, 'error' => 'Parámetros inválidos.', 'mensaje' => 'Acción no válida.']);
+    exit;
+}
+
+if ($accion === 'reportar_publicacion') {
+    $pid = (int)($input['publicacion_id'] ?? $input['post_id'] ?? $targetId);
+    $motivo = trim((string)($input['motivo'] ?? 'Contenido reportado desde el detalle de publicación'));
+    if ($motivo === '') {
+        $motivo = 'Contenido reportado desde el detalle de publicación';
+    }
+    $motivoCorto = mb_substr($motivo, 0, 255, 'UTF-8');
+
+    if ($pid <= 0) {
+        echo json_encode(['ok' => false, 'error' => 'Publicación no válida.', 'mensaje' => 'Publicación no válida.']);
+        exit;
+    }
+
+    $stmtPub = $pdo->prepare("SELECT id, comunidad_id FROM publicaciones WHERE id = :pid LIMIT 1");
+    $stmtPub->execute(['pid' => $pid]);
+    $pub = $stmtPub->fetch();
+
+    if (!$pub) {
+        echo json_encode(['ok' => false, 'error' => 'Publicación no encontrada.', 'mensaje' => 'La publicación no existe.']);
+        exit;
+    }
+
+    $comIdPub = !empty($pub['comunidad_id']) ? (int)$pub['comunidad_id'] : null;
+
+    $stmtDup = $pdo->prepare("
+        SELECT id FROM comunidad_reportes
+        WHERE publicacion_id = :pid AND usuario_id = :uid AND estado = 'pendiente'
+        LIMIT 1
+    ");
+    $stmtDup->execute(['pid' => $pid, 'uid' => $uid]);
+    if ($stmtDup->fetch()) {
+        echo json_encode(['ok' => true, 'mensaje' => 'Ya has reportado esta publicación y está pendiente de revisión.']);
+        exit;
+    }
+
+    $stmtInsRep = $pdo->prepare("
+        INSERT INTO comunidad_reportes (publicacion_id, comunidad_id, usuario_id, motivo, estado, creado_en)
+        VALUES (:pid, :cid, :uid, :motivo, 'pendiente', NOW())
+    ");
+    $stmtInsRep->execute([
+        'pid'    => $pid,
+        'cid'    => $comIdPub,
+        'uid'    => $uid,
+        'motivo' => $motivoCorto,
+    ]);
+
+    if ($comIdPub !== null) {
+        $stmtRepCom = $pdo->prepare("
+            INSERT INTO reportes (comunidad_id, publicacion_id, comentario_id, reportado_por, motivo, detalle, estado, fecha_reporte)
+            VALUES (:cid, :pid, NULL, :uid, :motivo, :detalle, 'pendiente', NOW())
+        ");
+        $stmtRepCom->execute([
+            'cid'     => $comIdPub,
+            'pid'     => $pid,
+            'uid'     => $uid,
+            'motivo'  => mb_substr($motivo, 0, 80, 'UTF-8'),
+            'detalle' => $motivoCorto,
+        ]);
+    }
+
+    echo json_encode(['ok' => true, 'mensaje' => 'Publicación reportada correctamente.']);
+    exit;
+}
+
+if ($cid <= 0) {
     echo json_encode(['ok' => false, 'error' => 'Parámetros inválidos.']);
     exit;
 }

@@ -51,3 +51,7 @@ input:focus, textarea:focus, select:focus {
     outline: none;
     border-color: #8B5CF6 !important;
 }
+
+img {
+    max-width: 100%;
+}
