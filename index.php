@@ -41,11 +41,41 @@ function iniTiempoRelativo(?string $fecha): string {
     return date('d/m/Y', $ts);
 }
 
+// Detectar columnas de estado/bloqueo en comunidades
+$colsCom = [];
+try {
+    foreach ($pdo->query("SHOW COLUMNS FROM comunidades")->fetchAll() as $col) {
+        $colsCom[$col['Field']] = true;
+    }
+} catch (Throwable $e) {
+    $colsCom = [];
+}
+
+$condicionesForoActivo = [];
+$condicionesForoActivoSinAlias = [];
+
+if (isset($colsCom['estado'])) {
+    $condicionesForoActivo[] = "LOWER(COALESCE(c.estado, 'activo')) NOT IN ('suspendido', 'cerrado', 'bloqueado')";
+    $condicionesForoActivoSinAlias[] = "LOWER(COALESCE(estado, 'activo')) NOT IN ('suspendido', 'cerrado', 'bloqueado')";
+}
+if (isset($colsCom['bloqueado'])) {
+    $condicionesForoActivo[] = "COALESCE(c.bloqueado, 0) = 0";
+    $condicionesForoActivoSinAlias[] = "COALESCE(bloqueado, 0) = 0";
+}
+
+$sqlForoActivoC = !empty($condicionesForoActivo) ? implode(' AND ', $condicionesForoActivo) : '1=1';
+$sqlForoActivo = !empty($condicionesForoActivoSinAlias) ? implode(' AND ', $condicionesForoActivoSinAlias) : '1=1';
+
 // Acción POST rápida para Unirse / Dejar en Foros destacados
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $uidActual > 0 && ($_POST['accion'] ?? '') === 'toggle_foro_destacado') {
     $cidObj = (int)($_POST['comunidad_id'] ?? 0);
     if ($cidObj > 0) {
-        $stmtForoCheck = $pdo->prepare("SELECT id, slug, COALESCE(privacidad, 'publico') AS privacidad FROM comunidades WHERE id = :cid LIMIT 1");
+        $stmtForoCheck = $pdo->prepare("
+            SELECT id, slug, COALESCE(privacidad, 'publico') AS privacidad
+            FROM comunidades
+            WHERE id = :cid AND {$sqlForoActivo}
+            LIMIT 1
+        ");
         $stmtForoCheck->execute(['cid' => $cidObj]);
         $fObj = $stmtForoCheck->fetch();
 
@@ -79,10 +109,16 @@ try {
     $totalMiembros = (int)$pdo->query("SELECT COUNT(*) FROM usuarios")->fetchColumn();
 } catch (Throwable $e) {}
 try {
-    $totalForos = (int)$pdo->query("SELECT COUNT(*) FROM comunidades")->fetchColumn();
+    $totalForos = (int)$pdo->query("SELECT COUNT(*) FROM comunidades WHERE {$sqlForoActivo}")->fetchColumn();
 } catch (Throwable $e) {}
 try {
-    $totalPostsGlobal = (int)$pdo->query("SELECT COUNT(*) FROM publicaciones WHERE COALESCE(estado_moderacion, 'aprobada') = 'aprobada'")->fetchColumn();
+    $totalPostsGlobal = (int)$pdo->query("
+        SELECT COUNT(*)
+        FROM publicaciones p
+        LEFT JOIN comunidades c ON p.comunidad_id = c.id
+        WHERE COALESCE(p.estado_moderacion, 'aprobada') = 'aprobada'
+          AND (p.comunidad_id IS NULL OR ({$sqlForoActivoC}))
+    ")->fetchColumn();
 } catch (Throwable $e) {}
 try {
     $totalJuegos = (int)$pdo->query("SELECT COUNT(*) FROM juegos")->fetchColumn();
@@ -108,7 +144,7 @@ try {
                {$colColJ} AS color,
                {$colPorJ} AS portada,
                (SELECT COUNT(*) FROM publicaciones p WHERE p.juego_id = j.id AND COALESCE(p.estado_moderacion, 'aprobada') = 'aprobada') AS num_posts,
-               (SELECT COUNT(*) FROM comunidades c WHERE c.juego_id = j.id) AS num_foros
+               (SELECT COUNT(*) FROM comunidades c WHERE c.juego_id = j.id AND {$sqlForoActivoC}) AS num_foros
         FROM juegos j
         ORDER BY num_posts DESC, num_foros DESC, j.id ASC
         LIMIT 4
@@ -118,7 +154,7 @@ try {
     $juegosPopulares = [];
 }
 
-// Últimas publicaciones
+// Últimas publicaciones (excluyendo foros privados o bloqueados)
 $ultimasPosts = [];
 $mediaPorPost = [];
 try {
@@ -134,7 +170,10 @@ try {
         LEFT JOIN juegos j ON p.juego_id = j.id
         LEFT JOIN comunidades c ON p.comunidad_id = c.id
         WHERE COALESCE(p.estado_moderacion, 'aprobada') = 'aprobada'
-          AND (p.comunidad_id IS NULL OR COALESCE(c.privacidad, 'publico') != 'privado')
+          AND (
+              p.comunidad_id IS NULL
+              OR (COALESCE(c.privacidad, 'publico') != 'privado' AND {$sqlForoActivoC})
+          )
         ORDER BY p.fecha DESC, p.id DESC
         LIMIT 3
     ")->fetchAll();
@@ -152,7 +191,7 @@ try {
     $ultimasPosts = [];
 }
 
-// Foros destacados en barra lateral
+// Foros destacados en barra lateral (solo foros activos / no bloqueados)
 $forosDestacados = [];
 $misComunidadesIds = [];
 try {
@@ -161,6 +200,7 @@ try {
                COALESCE(c.privacidad, 'publico') AS privacidad,
                (SELECT COUNT(*) FROM comunidad_miembros cm WHERE cm.comunidad_id = c.id AND cm.expulsado = 0) AS total_miembros
         FROM comunidades c
+        WHERE {$sqlForoActivoC}
         ORDER BY total_miembros DESC, c.id ASC
         LIMIT 4
     ")->fetchAll();
@@ -179,7 +219,7 @@ try {
 $coloresJuegos = ['#167938', '#C8103E', '#0A7A8F', '#334155', '#7C3AED', '#B85400'];
 
 $vStyle = @filemtime('css/style.css') ?: 1;
-$vIni   = @filemtime('css/inicio.css') ?: 1;
+$vIni   = @filemtime('css/index.css') ?: 1;
 ?>
 <!DOCTYPE html>
 <html lang="es">
