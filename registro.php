@@ -1,5 +1,7 @@
 <?php
 session_start();
+require_once 'includes/seguridad_password.php';
+
 if (isset($_SESSION['usuario_activo'])) {
     header('Location: index.php');
     exit;

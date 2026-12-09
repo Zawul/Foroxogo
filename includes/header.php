@@ -12,16 +12,22 @@ $headerAvatar = '';
 $headerIniciales = '';
 $headerNivel = 1;
 $headerRango = 'Novato';
+$headerRol = 'usuario';
+$headerEsAdmin = false;
 
 if ($sesionActiva) {
     $uidHeader = (int)$usuarioSesion['id'];
     $headerNombre = (string)($usuarioSesion['usuario'] ?? 'Usuario');
     $headerCorreo = (string)($usuarioSesion['correo'] ?? '');
     $headerAvatar = (string)($usuarioSesion['avatar'] ?? '');
+    $headerRol = strtolower((string)($usuarioSesion['rol'] ?? 'usuario'));
 
     if (isset($pdo) && $pdo instanceof PDO) {
         try {
-            $stmtHdrUser = $pdo->prepare("SELECT usuario, correo, avatar FROM usuarios WHERE id = :uid LIMIT 1");
+            $tieneColRolHdr = (bool)$pdo->query("SHOW COLUMNS FROM usuarios LIKE 'rol'")->fetch();
+            $selRolHdr = $tieneColRolHdr ? ', rol' : '';
+
+            $stmtHdrUser = $pdo->prepare("SELECT usuario, correo, avatar{$selRolHdr} FROM usuarios WHERE id = :uid LIMIT 1");
             $stmtHdrUser->execute(['uid' => $uidHeader]);
             $filaHdrUser = $stmtHdrUser->fetch();
 
@@ -29,6 +35,10 @@ if ($sesionActiva) {
                 $headerNombre = (string)($filaHdrUser['usuario'] ?? $headerNombre);
                 $headerCorreo = (string)($filaHdrUser['correo'] ?? $headerCorreo);
                 $headerAvatar = (string)($filaHdrUser['avatar'] ?? '');
+                if ($tieneColRolHdr && isset($filaHdrUser['rol'])) {
+                    $headerRol = strtolower((string)$filaHdrUser['rol']);
+                    $_SESSION['usuario_activo']['rol'] = $headerRol;
+                }
                 $_SESSION['usuario_activo']['usuario'] = $headerNombre;
                 $_SESSION['usuario_activo']['avatar'] = $headerAvatar;
                 if ($headerCorreo !== '') {
@@ -74,6 +84,7 @@ if ($sesionActiva) {
         }
     }
 
+    $headerEsAdmin = ($headerRol === 'admin');
     $headerIniciales = mb_strtoupper(mb_substr($headerNombre, 0, 2, 'UTF-8'), 'UTF-8');
     if ($headerIniciales === '') {
         $headerIniciales = 'U';
@@ -91,11 +102,11 @@ $terminoBusqueda = trim($_GET['q'] ?? '');
             <a href="index.php" class="fx-logo">ForoXogo</a>
 
             <nav class="fx-nav" aria-label="Navegación principal">
-            <a href="index.php" class="fx-nav-link <?= $paginaActual === 'index.php' ? 'active' : '' ?>">Inicio</a>
-            <a href="juegos.php" class="fx-nav-link <?= $paginaActual === 'juegos.php' ? 'active' : '' ?>">Juegos</a>
-            <a href="foros.php" class="fx-nav-link <?= in_array($paginaActual, ['foros.php', 'foro.php', 'moderacion.php', 'crear-comunidad.php'], true) ? 'active' : '' ?>">Foros</a>
-            <a href="publicaciones.php" class="fx-nav-link <?= $paginaActual === 'publicaciones.php' ? 'active' : '' ?>">Publicaciones</a>
-        </nav>
+                <a href="index.php" class="fx-nav-link <?= $paginaActual === 'index.php' ? 'active' : '' ?>">Inicio</a>
+                <a href="juegos.php" class="fx-nav-link <?= $paginaActual === 'juegos.php' ? 'active' : '' ?>">Juegos</a>
+                <a href="foros.php" class="fx-nav-link <?= in_array($paginaActual, ['foros.php', 'foro.php', 'moderacion.php', 'crear-comunidad.php'], true) ? 'active' : '' ?>">Foros</a>
+                <a href="publicaciones.php" class="fx-nav-link <?= $paginaActual === 'publicaciones.php' ? 'active' : '' ?>">Publicaciones</a>
+            </nav>
         </div>
 
         <div class="fx-header-der">
@@ -155,6 +166,16 @@ $terminoBusqueda = trim($_GET['q'] ?? '');
                         <hr class="fx-dd-separador">
 
                         <div class="fx-dd-lista">
+                            <?php if ($headerEsAdmin): ?>
+                                <a href="admin.php" class="fx-dd-item" role="menuitem">
+                                    <svg class="fx-dd-icono" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                        <path d="M10 2.5L16 5V9.8C16 13.5 13.5 16.5 10 17.5C6.5 16.5 4 13.5 4 9.8V5L10 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                                        <path d="M7.5 10L9.2 11.7L12.8 8.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    <span>Panel de administración</span>
+                                </a>
+                            <?php endif; ?>
+
                             <a href="perfil.php" class="fx-dd-item" role="menuitem">
                                 <svg class="fx-dd-icono" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                                     <path d="M10 10.5C12.2091 10.5 14 8.70914 14 6.5C14 4.29086 12.2091 2.5 10 2.5C7.79086 2.5 6 4.29086 6 6.5C6 8.70914 7.79086 10.5 10 10.5Z" stroke="currentColor" stroke-width="1.6"/>

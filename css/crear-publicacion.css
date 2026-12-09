@@ -1,4 +1,3 @@
-
 .cp-main {
     flex: 1;
     width: 100%;
@@ -36,7 +35,6 @@
     font-weight: 600;
 }
 
-/* Selector superior: Publicación de un juego / Publicación en un foro */
 .cp-modo-switch {
     display: inline-flex;
     align-items: center;
@@ -78,7 +76,6 @@
     cursor: not-allowed;
 }
 
-/* Layout de 2 columnas */
 .cp-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 315px;
@@ -135,6 +132,110 @@
     line-height: 1.5;
 }
 
+/* Buscador desplegable de juegos (RAWG) */
+.fx-game-select {
+    position: relative;
+    width: 100%;
+}
+
+.fx-game-select .fx-gs-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 60;
+    background: #151826;
+    border: 1px solid #2A3046;
+    border-radius: 12px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+}
+
+.fx-game-select .fx-gs-dropdown[hidden] {
+    display: none;
+}
+
+.fx-game-select .fx-gs-list {
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+    max-height: 280px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #353D58 #111420;
+}
+
+.fx-game-select .fx-gs-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.fx-game-select .fx-gs-list::-webkit-scrollbar-track {
+    background: #111420;
+}
+
+.fx-game-select .fx-gs-list::-webkit-scrollbar-thumb {
+    background: #353D58;
+    border-radius: 999px;
+}
+
+.fx-game-select .fx-gs-item {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    margin: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+}
+
+.fx-game-select .fx-gs-item:hover {
+    background: #22273A;
+}
+
+.fx-game-select .fx-gs-item.selected {
+    background: rgba(139, 92, 246, 0.2);
+    outline: 1px solid rgba(139, 92, 246, 0.45);
+}
+
+.fx-game-select .fx-gs-thumb {
+    width: 56px;
+    height: 36px;
+    min-width: 56px;
+    max-width: 56px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #2A3046;
+    background: #0E111B;
+    display: block;
+    flex-shrink: 0;
+}
+
+.fx-game-select .fx-gs-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+
+.fx-game-select .fx-gs-title {
+    color: #E2E8F0;
+    font-size: 0.88rem;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fx-game-select .fx-gs-meta {
+    color: #94A3B8;
+    font-size: 0.76rem;
+    font-weight: 500;
+}
+
 .cp-foro-select-wrap {
     display: flex;
     align-items: center;
@@ -163,7 +264,6 @@
     color: #94A3B8;
 }
 
-/* Etiquetas / Pills */
 .cp-pills-fila {
     display: flex;
     flex-wrap: wrap;
@@ -194,7 +294,6 @@
     color: #FFFFFF;
 }
 
-/* Aviso amarillo de revisión previa */
 .cp-aviso-moderacion {
     margin-bottom: 18px;
     padding: 12px 15px;
@@ -214,7 +313,6 @@
     color: #94A3B8;
 }
 
-/* Zona de arrastre y selección de fotos/vídeos */
 .cp-dropzone {
     display: flex;
     align-items: center;
@@ -286,7 +384,6 @@
     color: #94A3B8;
 }
 
-/* Miniaturas debajo de la zona de subida */
 .cp-miniaturas-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -294,24 +391,33 @@
     margin-top: 12px;
 }
 
-.cp-miniatura-card {
+.cp-miniatura-item {
     position: relative;
     background: #111420;
     border: 1px solid #282E42;
     border-radius: 10px;
-    padding: 12px 10px;
-    text-align: center;
-    min-height: 78px;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
+}
+
+.cp-miniatura-media {
+    width: 100%;
+    height: 82px;
+    object-fit: cover;
+    display: block;
+    background: #0B0D16;
+}
+
+.cp-miniatura-pie {
+    display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
 }
 
 .cp-miniatura-quitar {
-    position: absolute;
-    top: 6px;
-    right: 6px;
     width: 20px;
     height: 20px;
     border-radius: 50%;
@@ -324,18 +430,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
 .cp-miniatura-quitar:hover {
     background: #EF4444;
     border-color: #EF4444;
     color: #FFFFFF;
-}
-
-.cp-miniatura-icono {
-    font-size: 1.15rem;
-    color: #94A3B8;
-    margin-bottom: 5px;
 }
 
 .cp-miniatura-nombre {
@@ -347,36 +448,6 @@
     text-overflow: ellipsis;
 }
 
-.cp-miniatura-mas {
-    background: #111420;
-    border: 1px dashed #353D58;
-    border-radius: 10px;
-    color: #94A3B8;
-    font-family: inherit;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    cursor: pointer;
-    min-height: 78px;
-}
-
-.cp-miniatura-mas:hover {
-    border-color: #8B5CF6;
-    color: #E2E8F0;
-}
-
-.cp-miniatura-mas span {
-    font-size: 1.2rem;
-    line-height: 1;
-}
-
-.cp-miniatura-mas small {
-    font-size: 0.74rem;
-}
-
-/* Checkboxes de spoiler y comentarios */
 .cp-checks-grupo {
     display: flex;
     flex-direction: column;
@@ -400,7 +471,6 @@
     cursor: pointer;
 }
 
-/* Botones inferiores */
 .cp-pie-acciones {
     display: flex;
     justify-content: flex-end;
@@ -446,11 +516,15 @@
     cursor: pointer;
 }
 
-.cp-btn-submit:hover {
+.cp-btn-submit:hover:not(:disabled) {
     background: #7C3AED;
 }
 
-/* Barra lateral */
+.cp-btn-submit:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 .cp-sidebar {
     display: flex;
     flex-direction: column;

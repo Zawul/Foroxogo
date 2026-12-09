@@ -55,3 +55,14 @@ input:focus, textarea:focus, select:focus {
 img {
     max-width: 100%;
 }
+.fx-autor-link {
+    color: #E2E8F0;
+    font-weight: 700;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.fx-autor-link:hover {
+    color: #A78BFA;
+    text-decoration: underline;
+}

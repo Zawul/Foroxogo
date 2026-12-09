@@ -1,0 +1,331 @@
+.jg-main {
+    flex: 1;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 28px 20px 56px;
+    box-sizing: border-box;
+}
+
+/* Banner superior */
+.jg-banner {
+    background: #181B28;
+    border: 1px solid #282E42;
+    border-radius: 14px;
+    padding: 24px 26px;
+    margin-bottom: 18px;
+}
+
+.jg-banner-titulo {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #E2E8F0;
+    letter-spacing: -0.02em;
+}
+
+.jg-banner-sub {
+    margin: 6px 0 0;
+    font-size: 0.92rem;
+    color: #94A3B8;
+}
+
+/* Barra de búsqueda y orden */
+.jg-filtros-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 210px;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.jg-buscar-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.jg-buscar-lupa {
+    position: absolute;
+    left: 14px;
+    color: #94A3B8;
+    font-size: 0.95rem;
+    pointer-events: none;
+}
+
+.jg-buscar-input,
+.jg-orden-select {
+    width: 100%;
+    box-sizing: border-box;
+    height: 40px;
+    border-radius: 10px;
+    background: #131622;
+    border: 1px solid #282E42;
+    color: #E2E8F0;
+    font-family: inherit;
+    font-size: 0.88rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.jg-buscar-input {
+    padding: 0 14px 0 38px;
+}
+
+.jg-orden-select {
+    padding: 0 12px;
+    cursor: pointer;
+}
+
+.jg-buscar-input:focus,
+.jg-orden-select:focus {
+    outline: none;
+    border-color: #8B5CF6;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.16);
+}
+
+/* Píldoras de categoría */
+.jg-categorias-fila {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.jg-cat-pill {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #131622;
+    border: 1px solid #282E42;
+    color: #CBD5E1;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.jg-cat-pill:hover:not(.active) {
+    border-color: #475569;
+    color: #FFFFFF;
+}
+
+.jg-cat-pill.active {
+    background: #8B5CF6;
+    border-color: #9F7AEA;
+    color: #FFFFFF;
+}
+
+/* Contador */
+.jg-contador {
+    font-size: 0.82rem;
+    color: #94A3B8;
+    margin-bottom: 14px;
+}
+
+/* Rejilla de 3 columnas */
+.jg-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.jg-card {
+    background: #181B28;
+    border: 1px solid #282E42;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.jg-card:hover {
+    transform: translateY(-2px);
+    border-color: #3A425E;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+}
+
+/* Portada / bloque superior con siglas o imagen */
+.jg-portada-link {
+    display: block;
+    text-decoration: none;
+}
+
+.jg-portada-box {
+    height: 132px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+}
+
+.jg-portada-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.jg-portada-siglas {
+    font-size: 1.85rem;
+    font-weight: 800;
+    color: #FFFFFF;
+    letter-spacing: 0.04em;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+/* Cuerpo de la tarjeta */
+.jg-card-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.jg-card-titulo-link {
+    text-decoration: none;
+    color: inherit;
+    margin-bottom: 8px;
+}
+
+.jg-card-titulo {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #E2E8F0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.jg-card-titulo-link:hover .jg-card-titulo {
+    color: #C4B5FD;
+}
+
+.jg-badge-cat {
+    align-self: flex-start;
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(20, 184, 166, 0.14);
+    border: 1px solid rgba(45, 212, 191, 0.28);
+    color: #5EEAD4;
+    font-size: 0.74rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+}
+
+.jg-card-pie {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.jg-stats {
+    font-size: 0.78rem;
+    color: #94A3B8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.jg-stats strong {
+    color: #E2E8F0;
+    font-weight: 700;
+}
+
+.jg-btn-seguir {
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid #9F7AEA;
+    background: #8B5CF6;
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.jg-btn-seguir:hover:not(:disabled) {
+    background: #7C3AED;
+}
+
+.jg-btn-seguir.siguiendo {
+    background: #23283B;
+    border-color: #3A425E;
+    color: #E2E8F0;
+}
+
+.jg-btn-seguir:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Botón Cargar más juegos */
+.jg-cargar-mas-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 28px;
+}
+
+.jg-btn-cargar-mas {
+    padding: 10px 20px;
+    border-radius: 9px;
+    background: #181B28;
+    border: 1px solid #282E42;
+    color: #E2E8F0;
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.jg-btn-cargar-mas:hover {
+    background: #22273A;
+    border-color: #3A425E;
+}
+
+.jg-vacio {
+    background: #181B28;
+    border: 1px solid #282E42;
+    border-radius: 14px;
+    padding: 28px 20px;
+    text-align: center;
+    color: #94A3B8;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 900px) {
+    .jg-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .jg-filtros-bar {
+        grid-template-columns: 1fr;
+    }
+    .jg-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .jg-card-body {
+        padding: 12px;
+    }
+    .jg-card-pie {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .jg-btn-seguir {
+        width: 100%;
+    }
+}
+.jg-card[hidden] {
+    display: none;
+}

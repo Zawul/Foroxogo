@@ -62,8 +62,8 @@ function procesarSubidaMultimedia(array $fileInput, string $subcarpeta = 'public
         'video/webm' => 'webm',
     ];
 
-    $dirBaseRel = 'uploads/' . $subcarpeta;
-    $dirBaseAbs = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . $subcarpeta;
+    $dirBaseRel = 'img/' . $subcarpeta;
+    $dirBaseAbs = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . $subcarpeta;
 
     if (!is_dir($dirBaseAbs) && !mkdir($dirBaseAbs, 0775, true) && !is_dir($dirBaseAbs)) {
         return [
@@ -154,9 +154,11 @@ function procesarSubidaMultimedia(array $fileInput, string $subcarpeta = 'public
         }
 
         $guardados[] = [
-            'ruta'         => $rutaRel,
-            'tipo'         => $tipoMedia,
-            'duracion_seg' => $tipoMedia === 'video' ? 42 : null,
+            'ruta'            => $rutaRel,
+            'nombre_original' => $nombreOrig,
+            'tipo'            => $tipoMedia,
+            'duracion_seg'    => $tipoMedia === 'video' ? 42 : null,
+            'orden'           => count($guardados) + 1,
         ];
     }
 

@@ -1,10 +1,13 @@
 <?php
 session_start();
+require_once 'includes/seguridad_password.php';
+
 if (isset($_SESSION['usuario_activo'])) {
     header('Location: index.php');
     exit;
 }
-$error = isset($_GET['error']);
+
+$error = $_GET['error'] ?? null;
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -23,14 +26,20 @@ $error = isset($_GET['error']);
 
             <?php if ($error): ?>
                 <div style="background-color: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fca5a5; padding: 10px; border-radius: 8px; margin-bottom: 16px; font-size: 0.9rem;">
-                    Usuario o contraseña incorrectos.
+                    <?php
+                    if ($error === 'suspendido') {
+                        echo 'Tu cuenta está suspendida.';
+                    } else {
+                        echo 'Usuario, correo o contraseña incorrectos.';
+                    }
+                    ?>
                 </div>
             <?php endif; ?>
 
             <form action="api/auth/login.php" method="POST" style="display: flex; flex-direction: column; gap: 15px;">
                 <div>
-                    <label style="display: block; margin-bottom: 6px; color: #94A3B8; font-size: 0.9rem;">Usuario o Correo</label>
-                    <input type="text" name="identificador" required style="width: 100%; background-color: #0F111A; border: 1px solid #2D3348; border-radius: 8px; padding: 10px; color: #E2E8F0;">
+                    <label style="display: block; margin-bottom: 6px; color: #94A3B8; font-size: 0.9rem;">Usuario o correo electrónico</label>
+                    <input type="text" name="usuario" required style="width: 100%; background-color: #0F111A; border: 1px solid #2D3348; border-radius: 8px; padding: 10px; color: #E2E8F0;">
                 </div>
 
                 <div>

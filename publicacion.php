@@ -11,6 +11,13 @@ if ($pid <= 0) {
 
 $uidActual = isset($_SESSION['usuario_activo']['id']) ? (int)$_SESSION['usuario_activo']['id'] : 0;
 
+function urlPerfilUsuario(int $usuarioId, int $uidSesion): string {
+    if ($uidSesion > 0 && $uidSesion === $usuarioId) {
+        return 'perfil.php';
+    }
+    return 'ver-perfil.php?id=' . $usuarioId;
+}
+
 $stmt = $pdo->prepare("
     SELECT p.*, u.usuario AS autor_nombre, u.avatar AS autor_avatar,
            j.titulo AS juego_nombre,
@@ -31,6 +38,78 @@ if (!$post) {
     exit;
 }
 
+$esAutorPost = ($uidActual > 0 && $uidActual === (int)$post['usuario_id']);
+
+// Eliminar publicación (solo su creador)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'eliminar_publicacion') {
+    if ($esAutorPost) {
+        $stmtDelPost = $pdo->prepare("
+            UPDATE publicaciones
+            SET estado_moderacion = 'eliminada'
+            WHERE id = :pid AND usuario_id = :uid
+            LIMIT 1
+        ");
+        $stmtDelPost->execute(['pid' => $pid, 'uid' => $uidActual]);
+
+        if (!empty($post['foro_slug'])) {
+            header('Location: foro.php?f=' . urlencode($post['foro_slug']));
+        } elseif (!empty($post['juego_id'])) {
+            header('Location: juego.php?id=' . (int)$post['juego_id']);
+        } else {
+            header('Location: publicaciones.php');
+        }
+        exit;
+    }
+}
+
+// Eliminar comentario (solo su creador)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'eliminar_comentario') {
+    if ($uidActual > 0) {
+        $cidEliminar = (int)($_POST['comentario_id'] ?? 0);
+        if ($cidEliminar > 0) {
+            $stmtCheckCom = $pdo->prepare("
+                SELECT id FROM comentarios
+                WHERE id = :cid AND publicacion_id = :pid AND usuario_id = :uid
+                LIMIT 1
+            ");
+            $stmtCheckCom->execute([
+                'cid' => $cidEliminar,
+                'pid' => $pid,
+                'uid' => $uidActual,
+            ]);
+
+            if ($stmtCheckCom->fetch()) {
+                $pdo->beginTransaction();
+                try {
+                    $stmtDelMed = $pdo->prepare("DELETE FROM comentario_media WHERE comentario_id = :cid");
+                    $stmtDelMed->execute(['cid' => $cidEliminar]);
+
+                    $stmtDelCom = $pdo->prepare("DELETE FROM comentarios WHERE id = :cid AND usuario_id = :uid LIMIT 1");
+                    $stmtDelCom->execute(['cid' => $cidEliminar, 'uid' => $uidActual]);
+
+                    $pdo->commit();
+                } catch (Throwable $e) {
+                    $pdo->rollBack();
+                }
+            }
+        }
+        header('Location: publicacion.php?id=' . $pid . '#seccionComentarios');
+        exit;
+    }
+}
+
+// Voto actual del usuario en esta publicación (1, -1 o 0)
+$miVoto = 0;
+if ($uidActual > 0) {
+    $stmtMiVoto = $pdo->prepare("
+        SELECT tipo FROM votos
+        WHERE publicacion_id = :pid AND usuario_id = :uid
+        LIMIT 1
+    ");
+    $stmtMiVoto->execute(['pid' => $pid, 'uid' => $uidActual]);
+    $miVoto = (int)$stmtMiVoto->fetchColumn();
+}
+
 $errorComentario = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'comentar') {
     if ($uidActual <= 0) {
@@ -41,6 +120,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'comen
         $errorComentario = 'Los comentarios están desactivados en esta publicación.';
     } else {
         $textoCom = trim($_POST['comentario'] ?? '');
+        $padreId = isset($_POST['padre_id']) ? (int)$_POST['padre_id'] : 0;
+        $padreIdSql = null;
+
+        if ($padreId > 0) {
+            $stmtPadre = $pdo->prepare("SELECT id FROM comentarios WHERE id = :cid AND publicacion_id = :pid LIMIT 1");
+            $stmtPadre->execute(['cid' => $padreId, 'pid' => $pid]);
+            if ($stmtPadre->fetch()) {
+                $padreIdSql = $padreId;
+            }
+        }
+
         if ($textoCom === '') {
             $errorComentario = 'Escribe un comentario antes de enviarlo.';
         } else {
@@ -56,13 +146,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'comen
                 $pdo->beginTransaction();
                 try {
                     $stmtInsC = $pdo->prepare("
-                        INSERT INTO comentarios (publicacion_id, usuario_id, contenido, fecha)
-                        VALUES (:pid, :uid, :txt, NOW())
+                        INSERT INTO comentarios (publicacion_id, usuario_id, padre_id, contenido, fecha)
+                        VALUES (:pid, :uid, :padre_id, :txt, NOW())
                     ");
                     $stmtInsC->execute([
-                        'pid' => $pid,
-                        'uid' => $uidActual,
-                        'txt' => $textoCom,
+                        'pid'      => $pid,
+                        'uid'      => $uidActual,
+                        'padre_id' => $padreIdSql,
+                        'txt'      => $textoCom,
                     ]);
                     $comId = (int)$pdo->lastInsertId();
 
@@ -80,7 +171,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'comen
                     }
 
                     $pdo->commit();
-                    header('Location: publicacion.php?id=' . $pid);
+                    header('Location: publicacion.php?id=' . $pid . '#comentario-' . $comId);
                     exit;
                 } catch (Throwable $e) {
                     $pdo->rollBack();
@@ -100,7 +191,8 @@ $duracionSeg = !empty($videos) ? max(1, (int)($videos[0]['duracion_seg'] ?? 42))
 $duracionFmt = sprintf('%d:%02d', floor($duracionSeg / 60), $duracionSeg % 60);
 
 $stmtComs = $pdo->prepare("
-    SELECT c.id, c.contenido, c.fecha, u.usuario AS autor_nombre,
+    SELECT c.id, c.usuario_id, c.padre_id, c.contenido, c.fecha,
+           u.usuario AS autor_nombre, u.avatar AS autor_avatar,
            cm.ruta AS media_ruta, cm.tipo AS media_tipo
     FROM comentarios c
     INNER JOIN usuarios u ON c.usuario_id = u.id
@@ -111,9 +203,129 @@ $stmtComs = $pdo->prepare("
 $stmtComs->execute(['pid' => $pid]);
 $comentarios = $stmtComs->fetchAll();
 
+// Agrupar comentarios principales y respuestas por padre_id
+$comentariosPrincipales = [];
+$respuestasPorPadre = [];
+foreach ($comentarios as $c) {
+    $pId = !empty($c['padre_id']) ? (int)$c['padre_id'] : 0;
+    if ($pId > 0) {
+        $respuestasPorPadre[$pId][] = $c;
+    } else {
+        $comentariosPrincipales[] = $c;
+    }
+}
+
+function renderizarHiloComentario(
+    array $com,
+    array $respuestasPorPadre,
+    array $post,
+    int $uidActual,
+    int $nivel = 0
+): void {
+    $cid = (int)$com['id'];
+    $iniCom = mb_strtoupper(mb_substr($com['autor_nombre'], 0, 2, 'UTF-8'), 'UTF-8');
+    $avatarCom = trim((string)($com['autor_avatar'] ?? ''));
+    $urlAutorCom = urlPerfilUsuario((int)$com['usuario_id'], $uidActual);
+    $esCreadorPost = ((int)$com['usuario_id'] === (int)$post['usuario_id']);
+    $esAutorCom = ($uidActual > 0 && $uidActual === (int)$com['usuario_id']);
+    $puedeResponder = (empty($post['comentarios_bloqueados']) && $uidActual > 0);
+    $hijos = $respuestasPorPadre[$cid] ?? [];
+    ?>
+    <div class="pd-comentario-bloque" id="comentario-<?= $cid ?>">
+        <div class="pd-comentario-item <?= $nivel > 0 ? 'pd-respuesta-item' : '' ?> <?= $esCreadorPost ? 'es-autor-post' : '' ?>">
+            <a href="<?= htmlspecialchars($urlAutorCom) ?>" class="pd-com-avatar-link">
+                <?php if ($avatarCom !== ''): ?>
+                    <img
+                        src="<?= htmlspecialchars($avatarCom) ?>"
+                        alt="Avatar de <?= htmlspecialchars($com['autor_nombre']) ?>"
+                        class="pd-com-avatar pd-com-avatar-img"
+                        onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
+                    >
+                    <span class="pd-com-avatar" style="display:none;"><?= htmlspecialchars($iniCom) ?></span>
+                <?php else: ?>
+                    <span class="pd-com-avatar"><?= htmlspecialchars($iniCom) ?></span>
+                <?php endif; ?>
+            </a>
+
+            <div class="pd-com-cuerpo">
+                <div class="pd-com-cab">
+                    <strong>
+                        <a href="<?= htmlspecialchars($urlAutorCom) ?>" class="fx-autor-link">
+                            <?= htmlspecialchars($com['autor_nombre']) ?>
+                        </a>
+                    </strong>
+                    <?php if ($esCreadorPost): ?>
+                        <span class="pd-badge-autor">Autor</span>
+                    <?php endif; ?>
+                    <span><?= htmlspecialchars($com['fecha']) ?></span>
+                </div>
+
+                <p class="pd-com-texto"><?= nl2br(htmlspecialchars($com['contenido'])) ?></p>
+
+                <?php if (!empty($com['media_ruta'])): ?>
+                    <?php if ($com['media_tipo'] === 'imagen'): ?>
+                        <div class="pd-com-media-box">
+                            <img src="<?= htmlspecialchars($com['media_ruta']) ?>" alt="Imagen adjunta en comentario" class="pd-com-img">
+                        </div>
+                    <?php else: ?>
+                        <div class="pd-com-adjunto-tag">
+                            &#9654; Vídeo adjunto: <?= htmlspecialchars(basename($com['media_ruta'])) ?>
+                        </div>
+                    <?php endif; ?>
+                <?php endif; ?>
+
+                <?php if ($puedeResponder || $esAutorCom): ?>
+                    <div class="pd-com-acciones">
+                        <?php if ($puedeResponder): ?>
+                            <button type="button" class="pd-btn-responder" data-responder-id="<?= $cid ?>">
+                                Responder
+                            </button>
+                        <?php endif; ?>
+
+                        <?php if ($esAutorCom): ?>
+                            <form method="POST" class="pd-form-eliminar-inline js-confirm-form" data-confirm-msg="¿Seguro que quieres eliminar este comentario?">
+                                <input type="hidden" name="accion" value="eliminar_comentario">
+                                <input type="hidden" name="comentario_id" value="<?= $cid ?>">
+                                <button type="submit" class="pd-btn-eliminar-com">Eliminar</button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($puedeResponder): ?>
+                    <form method="POST" class="pd-form-respuesta" id="formRespuesta-<?= $cid ?>" hidden>
+                        <input type="hidden" name="accion" value="comentar">
+                        <input type="hidden" name="padre_id" value="<?= $cid ?>">
+                        <textarea
+                            name="comentario"
+                            rows="2"
+                            placeholder="Responde a <?= htmlspecialchars($com['autor_nombre']) ?>..."
+                            required
+                        ></textarea>
+                        <div class="pd-respuesta-controles">
+                            <button type="button" class="pd-btn-cancelar-resp" data-cancelar-resp="<?= $cid ?>">Cancelar</button>
+                            <button type="submit" class="pd-btn-enviar-resp">Responder</button>
+                        </div>
+                    </form>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <?php if (!empty($hijos)): ?>
+            <div class="pd-respuestas-lista <?= $nivel >= 3 ? 'pd-respuestas-sin-margen' : '' ?>">
+                <?php foreach ($hijos as $hijo): ?>
+                    <?php renderizarHiloComentario($hijo, $respuestasPorPadre, $post, $uidActual, $nivel + 1); ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </div>
+    <?php
+}
+
 $esForo = !empty($post['foro_slug']);
 $siglasForo = $esForo ? mb_strtoupper(mb_substr($post['foro_icono'] ?: $post['foro_nombre'], 0, 2, 'UTF-8'), 'UTF-8') : '';
 $iniAutor = mb_strtoupper(mb_substr($post['autor_nombre'], 0, 2, 'UTF-8'), 'UTF-8');
+$urlAutorPost = urlPerfilUsuario((int)$post['usuario_id'], $uidActual);
 
 $vStyle = @filemtime('css/style.css') ?: 1;
 $vPub   = @filemtime('css/publicacion.css') ?: 1;
@@ -130,7 +342,13 @@ $vPub   = @filemtime('css/publicacion.css') ?: 1;
 <body>
     <?php include 'includes/header.php'; ?>
 
-    <main class="pd-main">
+    <main
+    class="pd-main"
+    id="pdMain"
+    data-publicacion-id="<?= (int)$pid ?>"
+    data-comunidad-id="<?= (int)($post['comunidad_id'] ?? 0) ?>"
+    data-mi-voto="<?= (int)$miVoto ?>"
+    >
         <div id="pdAviso" class="pd-alerta" style="display:none;"></div>
 
         <a href="<?= $esForo ? 'foro.php?f=' . urlencode($post['foro_slug']) : 'publicaciones.php' ?>" class="pd-volver">
@@ -153,23 +371,39 @@ $vPub   = @filemtime('css/publicacion.css') ?: 1;
                 <?php else: ?>
                     <span class="pd-tag-juego"><?= htmlspecialchars($post['juego_nombre'] ?? 'Juego') ?></span>
                 <?php endif; ?>
-                <span class="pd-autor-meta"><?= htmlspecialchars($post['autor_nombre']) ?> &middot; <?= htmlspecialchars($post['fecha']) ?></span>
+                <span class="pd-autor-meta">
+                    <a href="<?= htmlspecialchars($urlAutorPost) ?>" class="fx-autor-link">
+                        <?= htmlspecialchars($post['autor_nombre']) ?>
+                    </a>
+                    &middot; <?= htmlspecialchars($post['fecha']) ?>
+                </span>
             </div>
 
             <h1 class="pd-titulo"><?= htmlspecialchars($post['titulo']) ?></h1>
             <p class="pd-contenido"><?= nl2br(htmlspecialchars($post['contenido'])) ?></p>
 
-            <!-- Reproductor de vídeo grande con barra de progreso -->
+            <!-- Reproductor de vídeo real con barra de progreso y botón ampliar -->
             <?php if (!empty($videos)): ?>
-                <div class="pd-video-player" data-duracion="<?= $duracionSeg ?>">
+                <?php $srcVideo = htmlspecialchars((string)$videos[0]['ruta']); ?>
+                <div class="pd-video-player" id="pdVideoPlayer" data-duracion-respaldo="<?= $duracionSeg ?>">
+                    <video
+                        id="pdVideoElemento"
+                        class="pd-video-elemento"
+                        src="<?= $srcVideo ?>"
+                        preload="metadata"
+                        playsinline
+                    ></video>
+
                     <button type="button" id="btnPlayVideo" class="pd-video-play-central" aria-label="Reproducir o pausar">&#9654;</button>
+
                     <div class="pd-video-barra-wrap">
-                        <input type="range" id="barraProgresoVideo" min="0" max="<?= $duracionSeg ?>" value="0" class="pd-video-range" aria-label="Progreso del vídeo">
+                        <input type="range" id="barraProgresoVideo" min="0" max="<?= $duracionSeg ?>" step="0.1" value="0" class="pd-video-range" aria-label="Progreso del vídeo">
                         <div class="pd-video-tiempos">
                             <span id="tiempoActualVideo">0:00</span>
                             <span>/</span>
-                            <span><?= htmlspecialchars($duracionFmt) ?></span>
+                            <span id="duracionTotalVideo"><?= htmlspecialchars($duracionFmt) ?></span>
                         </div>
+                        <button type="button" id="btnAmpliarVideo" class="pd-video-ampliar" aria-label="Ampliar vídeo" title="Ampliar vídeo">&#9974;</button>
                     </div>
                 </div>
             <?php endif; ?>
@@ -201,16 +435,30 @@ $vPub   = @filemtime('css/publicacion.css') ?: 1;
                 </div>
             <?php endif; ?>
 
-            <!-- Acciones: voto, comentarios, compartir y reportar -->
+            <!-- Acciones: voto, comentarios, compartir, eliminar o reportar -->
             <div class="pd-acciones-barra">
                 <div class="pd-acciones-izq">
-                    <button type="button" class="pd-btn-accion" data-voto="1">&#9650; <span id="contadorVotos"><?= (int)$post['total_votos'] ?></span></button>
-                    <button type="button" class="pd-btn-accion" data-voto="-1">&#9660;</button>
+                    <button type="button" class="pd-btn-accion pd-btn-voto-up <?= $miVoto === 1 ? 'activo-up' : '' ?>" data-voto="1" aria-pressed="<?= $miVoto === 1 ? 'true' : 'false' ?>">
+                        <span class="pd-flecha-up">&#9650;</span>
+                        <span id="contadorVotos"><?= (int)$post['total_votos'] ?></span>
+                    </button>
+                    <button type="button" class="pd-btn-accion pd-btn-voto-down <?= $miVoto === -1 ? 'activo-down' : '' ?>" data-voto="-1" aria-pressed="<?= $miVoto === -1 ? 'true' : 'false' ?>">
+                        <span class="pd-flecha-down">&#9660;</span>
+                    </button>
                     <a href="#seccionComentarios" class="pd-btn-accion"><?= count($comentarios) ?> comentarios</a>
                     <button type="button" id="btnCompartirPost" class="pd-btn-accion">Compartir</button>
                 </div>
 
-                <button type="button" id="btnReportarPost" class="pd-btn-reportar">Reportar</button>
+                <div class="pd-acciones-der">
+                    <?php if ($esAutorPost): ?>
+                        <form method="POST" class="pd-form-eliminar-inline js-confirm-form" data-confirm-msg="¿Seguro que quieres eliminar esta publicación?">
+                            <input type="hidden" name="accion" value="eliminar_publicacion">
+                            <button type="submit" class="pd-btn-eliminar-post">Eliminar publicación</button>
+                        </form>
+                    <?php else: ?>
+                        <button type="button" id="btnReportarPost" class="pd-btn-reportar">Reportar</button>
+                    <?php endif; ?>
+                </div>
             </div>
         </article>
 
@@ -248,32 +496,11 @@ $vPub   = @filemtime('css/publicacion.css') ?: 1;
             <?php endif; ?>
 
             <div class="pd-lista-comentarios">
-                <?php if (empty($comentarios)): ?>
+                <?php if (empty($comentariosPrincipales)): ?>
                     <p class="pd-sin-comentarios">Aún no hay comentarios. Sé el primero en participar.</p>
                 <?php else: ?>
-                    <?php foreach ($comentarios as $com): ?>
-                        <?php $iniCom = mb_strtoupper(mb_substr($com['autor_nombre'], 0, 2, 'UTF-8'), 'UTF-8'); ?>
-                        <div class="pd-comentario-item">
-                            <span class="pd-com-avatar"><?= htmlspecialchars($iniCom) ?></span>
-                            <div class="pd-com-cuerpo">
-                                <div class="pd-com-cab">
-                                    <strong><?= htmlspecialchars($com['autor_nombre']) ?></strong>
-                                    <span><?= htmlspecialchars($com['fecha']) ?></span>
-                                </div>
-                                <p class="pd-com-texto"><?= nl2br(htmlspecialchars($com['contenido'])) ?></p>
-                                <?php if (!empty($com['media_ruta'])): ?>
-                                    <?php if ($com['media_tipo'] === 'imagen'): ?>
-                                        <div class="pd-com-media-box">
-                                            <img src="<?= htmlspecialchars($com['media_ruta']) ?>" alt="Imagen adjunta en comentario" class="pd-com-img">
-                                        </div>
-                                    <?php else: ?>
-                                        <div class="pd-com-adjunto-tag">
-                                            &#9654; Vídeo adjunto: <?= htmlspecialchars(basename($com['media_ruta'])) ?>
-                                        </div>
-                                    <?php endif; ?>
-                                <?php endif; ?>
-                            </div>
-                        </div>
+                    <?php foreach ($comentariosPrincipales as $com): ?>
+                        <?php renderizarHiloComentario($com, $respuestasPorPadre, $post, $uidActual, 0); ?>
                     <?php endforeach; ?>
                 <?php endif; ?>
             </div>
@@ -286,242 +513,20 @@ $vPub   = @filemtime('css/publicacion.css') ?: 1;
         <img id="pdLightboxImg" src="" alt="Imagen ampliada" class="pd-lightbox-img">
     </div>
 
+    <!-- Modal propio de confirmación (sin alert/confirm del navegador) -->
+    <div id="pdConfirmModal" class="pd-modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pdConfirmTitulo">
+        <div class="pd-modal-box">
+            <h3 id="pdConfirmTitulo" class="pd-modal-titulo">Confirmar eliminación</h3>
+            <p id="pdConfirmTexto" class="pd-modal-texto"></p>
+            <div class="pd-modal-acciones">
+                <button type="button" id="pdConfirmCancelar" class="pd-btn-cancelar-resp">Cancelar</button>
+                <button type="button" id="pdConfirmAceptar" class="pd-btn-eliminar-post">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
     <?php include 'includes/footer.php'; ?>
 
-    <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const aviso = document.getElementById('pdAviso');
-        function mostrarAviso(texto) {
-            aviso.textContent = texto;
-            aviso.style.display = 'block';
-        }
-
-        // Reproductor de vídeo simulado con barra de progreso
-        const player = document.querySelector('.pd-video-player');
-        if (player) {
-            const duracion = parseInt(player.dataset.duracion, 10) || 42;
-            const btnPlay = document.getElementById('btnPlayVideo');
-            const barra = document.getElementById('barraProgresoVideo');
-            const tiempoActualEl = document.getElementById('tiempoActualVideo');
-            let segActual = 0;
-            let reproduciendo = false;
-            let intervalo = null;
-
-            function fmt(s) {
-                const m = Math.floor(s / 60);
-                const r = s % 60;
-                return `${m}:${String(r).padStart(2, '0')}`;
-            }
-
-            function actualizarVista() {
-                barra.value = segActual;
-                tiempoActualEl.textContent = fmt(segActual);
-            }
-
-            btnPlay.addEventListener('click', () => {
-                reproduciendo = !reproduciendo;
-                btnPlay.innerHTML = reproduciendo ? '&#10074;&#10074;' : '&#9654;';
-                clearInterval(intervalo);
-                if (reproduciendo) {
-                    intervalo = setInterval(() => {
-                        segActual++;
-                        if (segActual >= duracion) {
-                            segActual = duracion;
-                            reproduciendo = false;
-                            btnPlay.innerHTML = '&#9654;';
-                            clearInterval(intervalo);
-                        }
-                        actualizarVista();
-                    }, 1000);
-                }
-            });
-
-            barra.addEventListener('input', () => {
-                segActual = parseInt(barra.value, 10) || 0;
-                actualizarVista();
-            });
-        }
-
-        // Miniaturas de fotos
-        const visorFoto = document.getElementById('fotoVisorPrincipal');
-        document.querySelectorAll('.pd-foto-thumb').forEach(thumb => {
-            thumb.addEventListener('click', () => {
-                document.querySelectorAll('.pd-foto-thumb').forEach(t => t.classList.remove('active'));
-                thumb.classList.add('active');
-                if (visorFoto && thumb.dataset.fotoSrc) {
-                    visorFoto.src = thumb.dataset.fotoSrc;
-                }
-            });
-        });
-
-        // Abrir foto en grande (visor principal y fotos en comentarios)
-        const lightbox = document.getElementById('pdLightbox');
-        const lightboxImg = document.getElementById('pdLightboxImg');
-        const btnCerrarLightbox = document.getElementById('pdLightboxCerrar');
-
-        function abrirLightbox(src, altText) {
-            if (!lightbox || !lightboxImg || !src) return;
-            lightboxImg.src = src;
-            lightboxImg.alt = altText || 'Imagen ampliada';
-            lightbox.style.display = 'flex';
-        }
-
-        function cerrarLightbox() {
-            if (!lightbox || !lightboxImg) return;
-            lightbox.style.display = 'none';
-            lightboxImg.src = '';
-        }
-
-        if (visorFoto) {
-            visorFoto.addEventListener('click', () => {
-                abrirLightbox(visorFoto.currentSrc || visorFoto.src, visorFoto.alt);
-            });
-        }
-
-        document.querySelectorAll('.pd-com-img').forEach(imgCom => {
-            imgCom.addEventListener('click', () => {
-                abrirLightbox(imgCom.currentSrc || imgCom.src, imgCom.alt);
-            });
-        });
-
-        if (btnCerrarLightbox) {
-            btnCerrarLightbox.addEventListener('click', cerrarLightbox);
-        }
-
-        if (lightbox) {
-            lightbox.addEventListener('click', (e) => {
-                if (e.target === lightbox || e.target === lightboxImg) {
-                    cerrarLightbox();
-                }
-            });
-        }
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && lightbox && lightbox.style.display === 'flex') {
-                cerrarLightbox();
-            }
-        });
-
-        // Votos
-        document.querySelectorAll('.pd-btn-accion[data-voto]').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                const tipo = parseInt(btn.dataset.voto, 10);
-                try {
-                    const res = await fetch('api/votos/votar.php', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ publicacion_id: <?= $pid ?>, tipo })
-                    });
-                    const data = await res.json();
-                    if (data.ok && typeof data.total !== 'undefined') {
-                        document.getElementById('contadorVotos').textContent = data.total;
-                    } else {
-                        mostrarAviso(data.mensaje || 'No se pudo registrar el voto.');
-                    }
-                } catch (_) {
-                    mostrarAviso('No se pudo contactar con el servidor al votar.');
-                }
-            });
-        });
-
-        // Compartir sin alert()
-        const btnCompartir = document.getElementById('btnCompartirPost');
-        if (btnCompartir) {
-            btnCompartir.addEventListener('click', async () => {
-                try {
-                    await navigator.clipboard.writeText(window.location.href);
-                    mostrarAviso('Enlace de la publicación copiado al portapapeles.');
-                } catch (_) {
-                    mostrarAviso(window.location.href);
-                }
-            });
-        }
-
-        // Reportar sin alert()
-        const btnReportar = document.getElementById('btnReportarPost');
-        if (btnReportar) {
-            btnReportar.addEventListener('click', async () => {
-                btnReportar.disabled = true;
-                try {
-                    const res = await fetch('api/comunidades/accion.php', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            accion: 'reportar_publicacion',
-                            publicacion_id: <?= $pid ?>,
-                            comunidad_id: <?= (int)($post['comunidad_id'] ?? 0) ?>,
-                            motivo: 'Contenido reportado desde el detalle de publicación'
-                        })
-                    });
-                    const data = await res.json();
-                    mostrarAviso(data.mensaje || data.error || (data.ok ? 'Publicación reportada.' : 'No se pudo enviar el reporte.'));
-                } catch (_) {
-                    mostrarAviso('No se pudo contactar con el servidor para enviar el reporte.');
-                } finally {
-                    btnReportar.disabled = false;
-                }
-            });
-        }
-
-        // Adjunto en comentario con validación de peso (5 MB imagen / 50 MB vídeo)
-        const inputAdjCom = document.getElementById('inputAdjuntoCom');
-        const nombreAdjCom = document.getElementById('nombreAdjuntoCom');
-        const seccionComentarios = document.getElementById('seccionComentarios');
-
-        function mostrarErrorComentario(msg) {
-            if (!seccionComentarios) return;
-            let box = document.getElementById('pdErrorAdjuntoJs');
-            if (!box) {
-                box = document.createElement('div');
-                box.id = 'pdErrorAdjuntoJs';
-                box.className = 'pd-alerta error';
-                const formCom = seccionComentarios.querySelector('.pd-form-comentario');
-                if (formCom) {
-                    seccionComentarios.insertBefore(box, formCom);
-                } else {
-                    seccionComentarios.appendChild(box);
-                }
-            }
-            box.textContent = msg;
-            box.style.display = 'block';
-        }
-
-        function limpiarErrorComentario() {
-            const box = document.getElementById('pdErrorAdjuntoJs');
-            if (box) {
-                box.textContent = '';
-                box.style.display = 'none';
-            }
-        }
-
-        if (inputAdjCom && nombreAdjCom) {
-            inputAdjCom.addEventListener('change', () => {
-                limpiarErrorComentario();
-                const f = inputAdjCom.files && inputAdjCom.files[0];
-                if (!f) {
-                    nombreAdjCom.style.display = 'none';
-                    nombreAdjCom.textContent = '';
-                    return;
-                }
-
-                const esVideo = f.type.startsWith('video/') || /\.(mp4|webm)$/i.test(f.name);
-                const maxBytes = esVideo ? (50 * 1024 * 1024) : (5 * 1024 * 1024);
-                const maxLabel = esVideo ? '50 MB' : '5 MB';
-
-                if (f.size > maxBytes) {
-                    const mb = (f.size / (1024 * 1024)).toFixed(2);
-                    inputAdjCom.value = '';
-                    nombreAdjCom.style.display = 'none';
-                    nombreAdjCom.textContent = '';
-                    mostrarErrorComentario(`El archivo "${f.name}" pesa ${mb} MB y supera el límite máximo de ${maxLabel}.`);
-                    return;
-                }
-
-                nombreAdjCom.textContent = `Adjunto: ${f.name}`;
-                nombreAdjCom.style.display = 'block';
-            });
-        }
-    });
-    </script>
+    <script src="js/publicacion.js?v=<?= @filemtime('js/publicacion.js') ?: 1 ?>"></script>
 </body>
 </html>

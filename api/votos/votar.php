@@ -23,7 +23,7 @@ if (!is_array($data)) {
 
 $publicacionId = (int)($data['publicacion_id'] ?? 0);
 $valorRaw = $data['tipo'] ?? ($data['voto'] ?? 0);
-$tipo = ((int)$valorRaw > 0) ? 1 : (((int)$valorRaw < 0) ? -1 : 0);
+$tipo = ((int)$valorRaw > 0) ? 1 : (((int)$valorRaw < 0) ? -1 : 0);  
 
 if ($publicacionId <= 0 || $tipo === 0) {
     echo json_encode(['ok' => false, 'mensaje' => 'Datos de voto no válidos.']);

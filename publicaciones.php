@@ -150,12 +150,22 @@ function tiempoRelativoFeed(string $fechaSql): string {
                                 <?= htmlspecialchars(mb_strimwidth(strip_tags($p['contenido']), 0, 180, '...')) ?>
                             </p>
 
-                            <!-- Multimedia: mosaico de fotos o vídeo -->
+                            <!-- Multimedia: mosaico de fotos o vídeo con miniatura -->
                             <?php if (!empty($videos)): ?>
-                                <?php $vidPrincipal = $videos[0]; ?>
+                                <?php
+                                    $vidPrincipal = $videos[0];
+                                    $rutaVid = trim((string)($vidPrincipal['ruta'] ?? ''));
+                                    $srcVidThumb = $rutaVid !== '' ? (str_contains($rutaVid, '#') ? $rutaVid : ($rutaVid . '#t=0.5')) : '';
+                                    $posterVid = trim((string)($vidPrincipal['miniatura'] ?? ($vidPrincipal['poster'] ?? '')));
+                                ?>
                                 <a href="publicacion.php?id=<?= $pid ?>" class="pub-media-video-box">
+                                    <?php if ($posterVid !== ''): ?>
+                                        <img src="<?= htmlspecialchars($posterVid) ?>" alt="Miniatura de <?= htmlspecialchars($p['titulo']) ?>" loading="lazy">
+                                    <?php elseif ($srcVidThumb !== ''): ?>
+                                        <video src="<?= htmlspecialchars($srcVidThumb) ?>" preload="metadata" muted playsinline></video>
+                                    <?php endif; ?>
                                     <span class="pub-video-play-btn">&#9654;</span>
-                                    <span class="pub-video-duracion"><?= htmlspecialchars(formatearDuracion($vidPrincipal['duracion_seg'])) ?></span>
+                                    <span class="pub-video-duracion"><?= htmlspecialchars(formatearDuracion($vidPrincipal['duracion_seg'] ?? null)) ?></span>
                                 </a>
                             <?php elseif (!empty($fotos)): ?>
                                 <?php $totalFotos = count($fotos); ?>
@@ -194,5 +204,7 @@ function tiempoRelativoFeed(string $fechaSql): string {
     </main>
 
     <?php include 'includes/footer.php'; ?>
+
+    <script src="js/publicaciones.js"></script>
 </body>
 </html>
